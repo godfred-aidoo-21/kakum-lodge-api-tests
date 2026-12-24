@@ -116,6 +116,15 @@ jobs:
             -v "$PWD/results:/results" \
             kakum-lodge-api-tests
 
+      # The container writes its results as its own user. Hand them to the runner's user so the
+      # upload steps below can read every file.
+      - name: Take ownership of the results
+        if: always()
+        run: |
+          if [ -d results ]; then
+            sudo chown -R "$(id -u):$(id -g)" results
+          fi
+
       - name: Write a summary of the run
         if: always()
         run: |
