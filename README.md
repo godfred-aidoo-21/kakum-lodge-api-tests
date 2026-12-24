@@ -19,6 +19,7 @@ tests for the suite's own helpers (dates and contract schemas).
 - [Prerequisites](#prerequisites)
 - [Running the tests](#running-the-tests)
 - [Running in Docker](#running-in-docker)
+- [The pipeline](#the-pipeline)
 - [The Allure report](#the-allure-report)
 - [Postman collection](#postman-collection)
 - [Project structure](#project-structure)
@@ -152,6 +153,41 @@ How the image is built:
 - The Allure report tool is downloaded during the build, so a run doesn't have to.
 - The suite runs as an ordinary user, not root.
 
+## The pipeline
+
+`.github/workflows/api-tests.yml` runs the suite automatically, so nobody has to remember to.
+
+**When it runs**
+
+| Trigger | Why |
+| --- | --- |
+| Every push and pull request to this repository | A change to the tests is checked straight away |
+| Nightly at 02:00 UTC | A change to the API is caught even when this repository does not change |
+| `repository_dispatch` of type `api-changed` | The API repository can start a run after each of its own pushes |
+| **Run workflow** button on the Actions tab | On demand, for example before a release |
+
+**What a run does**
+
+1. Checks out this repository and the API repository's `main` branch. The API's code is only
+   read, never changed.
+2. Builds the API, starts it, and waits until it answers (up to 2 minutes).
+3. Builds the test image from the `Dockerfile` and runs the whole suite in it against the API.
+4. **Fails the build if any test fails.**
+5. Whatever the result, publishes:
+
+   | Artifact | Contents |
+   | --- | --- |
+   | `allure-report` | The Allure report: download it and open `index.html` |
+   | `test-results` | Raw Allure results and JUnit XML |
+   | `api-log` | The API's log, only when the run failed |
+
+6. Writes a short summary on the run's page (passed, failed, broken, skipped, total), so the
+   result can be seen at a glance without reading a log.
+
+Actions are pinned to exact versions (`actions/checkout@v7.0.1`, `actions/setup-java@v6.3.0`,
+`actions/upload-artifact@v7.0.2`), the job has read-only permissions, and a newer push to the
+same branch cancels a run still in progress.
+
 ## The Allure report
 
 Every `mvn verify` writes a report to **`target/allure-report/index.html`**. It is a single,
@@ -217,6 +253,7 @@ was found.
 ```
 kakum-lodge-api-tests/
 ├── pom.xml                                   Pinned dependencies; Surefire, Failsafe and Allure; the test settings
+├── .github/workflows/api-tests.yml           The pipeline: runs the suite on every push and publishes the report
 ├── Dockerfile                                Runs the suite in a container
 ├── .dockerignore                             Keeps the image to pom.xml and src/
 ├── README.md                                 This file: how to run the suite, and the test notes

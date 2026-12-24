@@ -1,0 +1,135 @@
+name: API tests
+
+# Runs the black-box suite against a freshly started Kakum Lodge API, publishes the Allure
+# report, and fails the build if any test fails.
+on:
+  push:
+  pull_request:
+  # A "Run workflow" button on the Actions tab.
+  workflow_dispatch:
+  # Nightly, so a change to the API is caught even when this repository does not change.
+  schedule:
+    - cron: "0 2 * * *"
+  # Lets the API repository start a run after each of its own changes.
+  repository_dispatch:
+    types: [api-changed]
+
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels a run that is still going.
+concurrency:
+  group: api-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  API_REPOSITORY: godfred-aidoo-21/-spring-web-c-kakum-lodge
+  API_REF: main
+  API_URL: http://localhost:8080
+
+jobs:
+  api-tests:
+    name: Run the suite against the API
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out the test suite
+        uses: actions/checkout@v7.0.1
+
+      - name: Check out the API (read-only; its code is never changed)
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: ${{ env.API_REPOSITORY }}
+          ref: ${{ env.API_REF }}
+          path: api
+
+      - name: Set up JDK 21 for the API
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: api/pom.xml
+
+      - name: Build the API
+        run: mvn -B -q -f api/pom.xml package -DskipTests
+
+      - name: Start the API
+        run: |
+          jar=$(ls api/target/*.jar | grep -v -- '-plain.jar$' | head -n 1)
+          echo "Starting $jar"
+          nohup java -jar "$jar" > api.log 2>&1 &
+
+      - name: Wait until the API answers
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail --output /dev/null "$API_URL/api/cabins"; then
+              echo "The API is up after $attempt attempt(s)."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::The API did not start within 2 minutes. See the api-log artifact."
+          exit 1
+
+      - name: Build the test image
+        run: docker build --tag kakum-lodge-api-tests .
+
+      - name: Run the tests
+        run: |
+          mkdir -p results
+          # The container runs as an ordinary user, so it needs permission to write here.
+          chmod 777 results
+          docker run --rm --network host \
+            -e API_BASE_URL="$API_URL" \
+            -v "$PWD/results:/results" \
+            kakum-lodge-api-tests
+
+      - name: Write a summary of the run
+        if: always()
+        run: |
+          summary=results/allure-report/summary.json
+          if [ ! -f "$summary" ]; then
+            echo "### No test report was produced" >> "$GITHUB_STEP_SUMMARY"
+            echo "The run stopped before the tests ran; see the log of the failed step." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          jq -r '.stats as $s
+                 | (if $s.failed + $s.broken == 0 then "### ✅ All tests passed" else "### ❌ Tests failed" end),
+                   "",
+                   "| Passed | Failed | Broken | Skipped | Total |",
+                   "| ---: | ---: | ---: | ---: | ---: |",
+                   "| \($s.passed) | \($s.failed) | \($s.broken) | \($s.skipped) | \($s.total) |",
+                   "",
+                   "Download the **allure-report** artifact and open `index.html` for every test, request and response."' \
+            "$summary" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the Allure report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: allure-report
+          path: results/allure-report
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Publish the raw test results
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: test-results
+          path: |
+            results/allure-results
+            results/failsafe-reports
+            results/surefire-reports
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Publish the API log
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: api-log
+          path: api.log
+          retention-days: 7
