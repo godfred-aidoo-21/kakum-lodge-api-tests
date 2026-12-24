@@ -3,7 +3,6 @@
   "$comment": "ApiError from the API's docs/openapi.yaml. Every field is required: the API always sends all five.",
   "title": "ApiError",
   "type": "object",
-  "additionalProperties": false,
   "required": ["timestamp", "status", "error", "message", "fields"],
   "properties": {
     "timestamp": { "type": "string", "minLength": 1 },

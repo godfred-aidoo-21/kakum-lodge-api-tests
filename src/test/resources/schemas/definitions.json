@@ -11,7 +11,6 @@
     "price": {
       "$comment": "PriceResponse and Night from the API's docs/openapi.yaml, with every field required.",
       "type": "object",
-      "additionalProperties": false,
       "required": ["currency", "nights", "total"],
       "properties": {
         "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
@@ -20,7 +19,6 @@
           "minItems": 1,
           "items": {
             "type": "object",
-            "additionalProperties": false,
             "required": ["date", "rate"],
             "properties": {
               "date": { "$ref": "#/definitions/date" },

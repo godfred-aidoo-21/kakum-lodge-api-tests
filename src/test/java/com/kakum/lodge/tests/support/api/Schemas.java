@@ -7,9 +7,12 @@ import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInC
 /**
  * Matchers that check a response body against the JSON schemas in {@code src/test/resources/schemas}.
  *
- * <p>The schemas follow the API's {@code docs/openapi.yaml}, with two deliberate differences:
- * every field the API always returns is required (the spec marks none), and unexpected fields
- * are rejected. So a missing, renamed, wrongly typed or extra field fails the test.
+ * <p>The schemas check what the API's {@code docs/openapi.yaml} promises: every field the API
+ * always returns must be present (the spec itself marks none as required), with the right type
+ * and format. So a missing, renamed or wrongly typed field fails the test.
+ *
+ * <p>Fields the API adds later are deliberately allowed. New fields are expected (for example
+ * when seasonal pricing arrives), and a test about bookings should not fail because of one.
  *
  * <pre>{@code
  * given().spec(LODGE_API).when().get(CABIN, id).then().body(Schemas.cabin());
@@ -32,7 +35,7 @@ public final class Schemas {
         return schema("cabin.json");
     }
 
-    /** {@code BookingResponse}, the front desk's booking, which has no price. */
+    /** {@code BookingResponse}, the front desk's view of a booking. */
     public static JsonSchemaValidator frontDeskBooking() {
         return schema("booking.json");
     }

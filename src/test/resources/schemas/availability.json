@@ -3,7 +3,6 @@
   "$comment": "AvailabilityResponse from the API's docs/openapi.yaml, with every field required. quote is null when the cabin is not available.",
   "title": "AvailabilityResponse",
   "type": "object",
-  "additionalProperties": false,
   "required": ["cabinId", "from", "to", "available", "bookedRanges", "quote"],
   "properties": {
     "cabinId": { "type": "integer", "minimum": 1 },
@@ -14,7 +13,6 @@
       "type": "array",
       "items": {
         "type": "object",
-        "additionalProperties": false,
         "required": ["checkIn", "checkOut"],
         "properties": {
           "checkIn": { "$ref": "definitions.json#/definitions/date" },

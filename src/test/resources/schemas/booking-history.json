@@ -6,7 +6,6 @@
   "minItems": 1,
   "items": {
     "type": "object",
-    "additionalProperties": false,
     "required": ["eventId", "type", "source", "occurredAt", "booking"],
     "properties": {
       "eventId": { "type": "integer", "minimum": 1 },

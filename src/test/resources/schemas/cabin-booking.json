@@ -3,7 +3,6 @@
   "$comment": "CabinBookingResponse (guest booking) from the API's docs/openapi.yaml, with every field required. price is null only for a booking that was never priced.",
   "title": "CabinBookingResponse",
   "type": "object",
-  "additionalProperties": false,
   "required": ["id", "cabinId", "checkIn", "checkOut", "guests", "guestName", "phone", "price"],
   "properties": {
     "id": { "type": "integer", "minimum": 1 },

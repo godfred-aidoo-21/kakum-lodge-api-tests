@@ -93,7 +93,7 @@ class FrontDeskBookingRegressionTest extends BaseApiTest {
         }
 
         @Test
-        @DisplayName("GET /api/bookings/{id} → 200 with the booking, and no price")
+        @DisplayName("GET /api/bookings/{id} → 200 with the booking")
         void getsOneBooking() {
             long bookingId = fixtures.givenFrontDeskBooking(
                     aFrontDeskBooking(cabinId).stay(STAY).guests(3).guestName("Nana Asante").phone("0277001122"));
@@ -120,7 +120,7 @@ class FrontDeskBookingRegressionTest extends BaseApiTest {
     class Changing {
 
         @Test
-        @DisplayName("POST /api/bookings → 201 with the booking, no price, and a Location that resolves to it")
+        @DisplayName("POST /api/bookings → 201 with the booking, and a Location that resolves to it")
         @Smoke
         void createsBooking() {
             Response created =

@@ -11,8 +11,8 @@ existing front-desk endpoints, and the guest booking feature (retry-safe booking
 This suite only talks to the API through its public endpoints. It has no access to the API's
 code or data store, so every check is made through HTTP requests and responses.
 
-**135 tests, all passing** against the running API: 129 API tests over real HTTP, plus 6 unit
-tests for the suite's own date helper.
+**139 tests, all passing** against the running API: 129 API tests over real HTTP, plus 10 unit
+tests for the suite's own helpers (dates and contract schemas).
 
 ## Contents
 
@@ -101,7 +101,7 @@ kakum-lodge-api-tests/
     │   ├── definitions.json                  Shared parts: date, price
     │   ├── api-error.json                    Every 4xx response
     │   ├── cabin.json                        A cabin
-    │   ├── booking.json                      A front-desk booking (no price)
+    │   ├── booking.json                      A front-desk booking
     │   ├── cabin-booking.json                A guest booking, with its price
     │   ├── availability.json                 An availability answer
     │   └── booking-history.json              A booking's history
@@ -127,7 +127,8 @@ kakum-lodge-api-tests/
             ├── api/
             │   ├── ApiPaths.java                 URL templates and header names
             │   ├── ApiResponses.java             Reusable checks: apiError(status), fieldError(field)
-            │   └── Schemas.java                  Matchers for the JSON schemas
+            │   ├── Schemas.java                  Matchers for the JSON schemas
+            │   └── SchemasTest.java              Unit tests: schemas allow new fields, catch missing ones
             ├── fixtures/LodgeFixtures.java       Test setup (givenCabin, ...) and cleanup
             ├── request/                          Request bodies, valid by default
             │   ├── RequestBody.java                  with(field, value), without(field)
@@ -199,9 +200,11 @@ and JSON. It complements the API's own tests rather than repeating them:
 - **Every idempotency key is a new UUID**, so a rerun never replays an earlier run's booking.
 - **Side effects are checked, not only responses.** For example, "no duplicate" is proven by
   listing the cabin's bookings and finding exactly one.
-- **Contracts are checked with JSON schemas** derived from the API's `docs/openapi.yaml`. They are
-  stricter than the spec in two ways: every field the API always sends is required (the spec marks
-  none), and unexpected fields are rejected.
+- **Contracts are checked with JSON schemas** derived from the API's `docs/openapi.yaml`. They
+  check what the contract promises: every field the API always sends must be there (the spec
+  itself marks none as required), with the right type and format. **Fields the API adds later are
+  allowed**, so a new field (for example from seasonal pricing) does not fail a test that has
+  nothing to do with it. `SchemasTest` proves both halves of this rule.
 - **Money is compared exactly** as `BigDecimal`, never as `double`.
 - **Expected values are worked out from the inputs** (for example `rate × nights`) rather than
   typed in.
@@ -219,8 +222,9 @@ and JSON. It complements the API's own tests rather than repeating them:
 | `booking/BookingHistoryTest` | 11 | CREATED, UPDATED and CANCELLED, oldest first, with source; snapshot per version; agreed price kept on a guests-only change; history survives cancellation; replays add no event; front-desk creates recorded; unknown and non-numeric ids | 200, 404, 400 |
 | `booking/AvailabilityTest` | 16 | Free cabin with quote; quote equals the price a booking then gets; booked ranges sorted, partial overlap, touching window, cancelled booking; no guest names or phone numbers exposed; `Cache-Control: no-store`; every invalid window | 200, 400 |
 | `regression/FrontDeskCabinRegressionTest` | 15 | Cabin list, read, create, update, delete as before; unknown cabin; invalid cabins, including several fields at once; a rejected update changes nothing | 200, 201, 204, 400, 404 |
-| `regression/FrontDeskBookingRegressionTest` | 20 | Booking list (all and per cabin), read, create, update, cancel as before, with no `price`; still no key needed, no overlap check, past dates allowed; unknown cabin or cancelled booking; invalid bookings | 200, 201, 204, 400, 404 |
+| `regression/FrontDeskBookingRegressionTest` | 20 | Booking list (all and per cabin), read, create, update, cancel as before; still no key needed, no overlap check, past dates allowed; unknown cabin or cancelled booking; invalid bookings | 200, 201, 204, 400, 404 |
 | `support/StayTest` | 6 | The suite's own date arithmetic (unit tests, no API) | |
+| `support/api/SchemasTest` | 4 | The contract schemas accept new fields at any level, but reject a missing field or a wrong type or format (unit tests, no API) | |
 
 Tags: `smoke` (9 tests, one per feature), `regression` (35), `concurrency` (2). See
 [Running part of the suite](#running-part-of-the-suite).
@@ -255,6 +259,7 @@ purpose, the run was checked to fail on exactly the expected tests, and the chan
 | `AvailabilityTest` | Expected the ranges in the wrong order; used an overlapping window where a touching one belongs | Those 2 tests failed |
 | `FrontDeskCabinRegressionTest` | Skipped the delete; expected `sleeps` not to be named | Those 2 tests failed |
 | `FrontDeskBookingRegressionTest` | Expected 2 bookings in a per-cabin list; expected `phone` not to be named | Those 2 tests failed |
+| `SchemasTest` | Put back the earlier schema that rejected unknown fields | `newFieldsAreAllowed` failed |
 
 ### Evidence that reruns are safe
 

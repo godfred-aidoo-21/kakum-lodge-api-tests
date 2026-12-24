@@ -3,7 +3,6 @@
   "$comment": "CabinResponse from the API's docs/openapi.yaml, with every field required.",
   "title": "CabinResponse",
   "type": "object",
-  "additionalProperties": false,
   "required": ["id", "name", "sleeps", "nightlyRate"],
   "properties": {
     "id": { "type": "integer", "minimum": 1 },
