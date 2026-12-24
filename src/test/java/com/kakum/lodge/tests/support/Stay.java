@@ -33,6 +33,11 @@ public record Stay(LocalDate checkIn, LocalDate checkOut) {
         return new Stay(checkOut, checkOut.plusDays(nights));
     }
 
+    /** The stay of {@code nights} nights that checks out on this stay's check-in day. */
+    public Stay precededBy(int nights) {
+        return new Stay(checkIn.minusDays(nights), checkIn);
+    }
+
     /** The same length of stay, moved {@code days} later (or earlier, if negative). */
     public Stay shiftedBy(int days) {
         return new Stay(checkIn.plusDays(days), checkOut.plusDays(days));

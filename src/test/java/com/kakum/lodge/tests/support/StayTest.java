@@ -35,6 +35,14 @@ class StayTest {
     }
 
     @Test
+    @DisplayName("precededBy checks out on the next stay's check-in day")
+    void precededByEndsOnCheckInDay() {
+        Stay previous = new Stay(FEB_10, FEB_13).precededBy(2);
+
+        assertEquals(new Stay(LocalDate.of(2027, 2, 8), FEB_10), previous);
+    }
+
+    @Test
     @DisplayName("shiftedBy moves both dates and keeps the length")
     void shiftedByKeepsLength() {
         Stay shifted = new Stay(FEB_10, FEB_13).shiftedBy(-1);
