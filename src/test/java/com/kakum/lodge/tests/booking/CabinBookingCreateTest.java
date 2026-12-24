@@ -3,6 +3,8 @@ package com.kakum.lodge.tests.booking;
 import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
 import com.kakum.lodge.tests.support.tags.Smoke;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,6 +26,8 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 
+@Epic("Guest booking")
+@Feature("Book a cabin")
 @DisplayName("Book a cabin: successful bookings")
 class CabinBookingCreateTest extends BaseApiTest {
 

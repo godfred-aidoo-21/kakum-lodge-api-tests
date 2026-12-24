@@ -4,6 +4,8 @@ import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.request.CabinRequestBuilder;
 import com.kakum.lodge.tests.support.tags.Regression;
 import com.kakum.lodge.tests.support.tags.Smoke;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -40,6 +42,8 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
  * is one they created.
  */
 @Regression
+@Epic("Front desk (unchanged)")
+@Feature("Cabins")
 @DisplayName("Front desk (unchanged): cabins")
 class FrontDeskCabinRegressionTest extends BaseApiTest {
 

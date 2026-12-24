@@ -18,6 +18,7 @@ tests for the suite's own helpers (dates and contract schemas).
 
 - [Prerequisites](#prerequisites)
 - [Running the tests](#running-the-tests)
+- [The Allure report](#the-allure-report)
 - [Project structure](#project-structure)
 - [Test notes](#test-notes)
   - [Approach](#approach)
@@ -52,8 +53,16 @@ The API and the tests live in **two separate repositories**, so use two terminal
 
    ```bash
    cd kakum-lodge-api-tests
-   mvn test
+   mvn verify
    ```
+
+   This runs every test, generates the [Allure report](#the-allure-report), and then fails the
+   build if any test failed. The report is generated either way.
+
+| Command | What it does |
+| --- | --- |
+| `mvn verify` | The whole suite, plus the Allure report. **Use this.** |
+| `mvn test` | Only the 10 unit tests of the suite's own helpers. No API needed, a few seconds |
 
 If the API is not running, the suite stops at once with one clear message instead of a
 connection error per test:
@@ -73,28 +82,62 @@ Start it in the API repository with 'mvn spring-boot:run', or point the tests at
 Override either on the command line, for example:
 
 ```bash
-mvn test -Dapi.baseUrl=http://localhost:9090
+mvn verify -Dapi.baseUrl=http://localhost:9090
 ```
 
 ### Running part of the suite
 
 | Command | Runs |
 | --- | --- |
-| `mvn test -Dgroups=smoke` | One key test per feature: a quick check that the API basically works |
-| `mvn test -Dgroups=regression` | Only the front desk's existing cabin and booking endpoints |
-| `mvn test -Dgroups=concurrency` | Only the simultaneous-request tests |
-| `mvn test -DexcludedGroups=concurrency` | Everything except the slower simultaneous-request tests |
-| `mvn test -Dtest=IdempotencyTest` | One test class |
+| `mvn verify -Dgroups=smoke` | One key test per feature: a quick check that the API basically works |
+| `mvn verify -Dgroups=regression` | Only the front desk's existing cabin and booking endpoints |
+| `mvn verify -Dgroups=concurrency` | Only the simultaneous-request tests |
+| `mvn verify -DexcludedGroups=concurrency` | Everything except the slower simultaneous-request tests |
+| `mvn verify -Dit.test=IdempotencyTest` | One API test class |
 
 The API keeps its data in memory. The tests create their own cabins and bookings with dates
 relative to today, so they can be run repeatedly against the same running server without a
 restart.
 
+### How a run works
+
+The API tests run as Maven *integration tests*, so the report can be written before the build
+is allowed to fail:
+
+| Maven phase | Plugin | What happens |
+| --- | --- | --- |
+| `test` | Surefire | Unit tests of the suite's own helpers (`support/**`) |
+| `integration-test` | Failsafe | API tests (`booking/**`, `regression/**`) against the running API. Failures are recorded, not yet fatal |
+| `post-integration-test` | Allure | The Allure report is generated, **whether the tests passed or failed** |
+| `verify` | Failsafe | The build **fails** if any API test failed |
+
+## The Allure report
+
+Every `mvn verify` writes a report to **`target/allure-report/index.html`**. It is a single,
+self-contained file: open it straight from disk in a browser, or download it from the pipeline
+run. No web server is needed.
+
+What it shows:
+
+- **Overview:** how many tests passed and failed, the run time, and which API was tested
+  (base URL, lodge time zone, Java version).
+- **Behaviors:** tests grouped the way the business thinks about them. Epics are *Guest booking*,
+  *Front desk (unchanged)* and *Test suite helpers*. Features include *Retry safety*,
+  *Overlapping bookings*, *Booking history* and *Availability*.
+- **Severity:** the retry-safety and overlap tests are marked **critical**, so those failures
+  stand out.
+- **Every test's detail:** its steps, and **every HTTP request and response it sent**,
+  including headers and body, attached automatically. A failed test shows the assertion that
+  failed next to the exact response that caused it.
+
+The raw results are in `target/allure-results`. To browse them on a local server instead, run
+`mvn allure:serve`.
+
 ## Project structure
 
 ```
 kakum-lodge-api-tests/
-├── pom.xml                                   REST Assured, JUnit 5, Surefire and the test settings
+├── pom.xml                                   Pinned dependencies; Surefire, Failsafe and Allure; the test settings
 ├── README.md                                 This file: how to run the suite, and the test notes
 └── src/test/
     ├── resources/schemas/                    JSON schemas, derived from the API's docs/openapi.yaml
@@ -124,6 +167,7 @@ kakum-lodge-api-tests/
         │   ├── ApiConfig.java                    Settings: base URL, lodge time zone
         │   ├── RequestSpecs.java                 The shared REST Assured request specification
         │   ├── ApiAvailableExtension.java        Stops the run with a clear message if the API is down
+        │   ├── AllureEnvironmentExtension.java   Records which API was tested, for the report's overview
         │   └── BaseApiTest.java                  Base class: LODGE_API, fixtures, cleanup after each test
         └── support/                          Helpers the tests share
             ├── api/

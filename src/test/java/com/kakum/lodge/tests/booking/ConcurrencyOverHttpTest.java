@@ -4,6 +4,10 @@ import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Concurrently;
 import com.kakum.lodge.tests.support.Stay;
 import com.kakum.lodge.tests.support.tags.Concurrency;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -31,6 +35,9 @@ import static org.hamcrest.Matchers.*;
  * same moment, so they also cover the web layer, the JSON handling and the server's threads.
  */
 @Concurrency
+@Epic("Guest booking")
+@Feature("Retry safety")
+@Severity(SeverityLevel.CRITICAL)
 @DisplayName("Book a cabin: simultaneous requests over HTTP")
 class ConcurrencyOverHttpTest extends BaseApiTest {
 

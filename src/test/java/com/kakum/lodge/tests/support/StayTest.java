@@ -1,5 +1,7 @@
 package com.kakum.lodge.tests.support;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -10,6 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** Unit tests for the date arithmetic every API test relies on. No API needed. */
+@Epic("Test suite helpers")
+@Feature("Dates")
 class StayTest {
 
     private static final LocalDate FEB_10 = LocalDate.of(2027, 2, 10);

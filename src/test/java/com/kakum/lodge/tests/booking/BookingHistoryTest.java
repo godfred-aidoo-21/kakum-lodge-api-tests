@@ -3,6 +3,8 @@ package com.kakum.lodge.tests.booking;
 import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
 import com.kakum.lodge.tests.support.tags.Smoke;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -35,6 +37,8 @@ import static org.hamcrest.Matchers.*;
  * Booking history: every change to a booking is kept, so a disputed stay can always be
  * reconstructed, even after the booking itself is cancelled.
  */
+@Epic("Guest booking")
+@Feature("Booking history")
 @DisplayName("Booking history: every change is recorded and never lost")
 class BookingHistoryTest extends BaseApiTest {
 

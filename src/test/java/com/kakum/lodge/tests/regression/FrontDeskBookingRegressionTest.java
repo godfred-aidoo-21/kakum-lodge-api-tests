@@ -5,6 +5,8 @@ import com.kakum.lodge.tests.support.Stay;
 import com.kakum.lodge.tests.support.request.BookingRequestBuilder;
 import com.kakum.lodge.tests.support.tags.Regression;
 import com.kakum.lodge.tests.support.tags.Smoke;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -42,6 +44,8 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
  * cancel is one they created, in a cabin they created.
  */
 @Regression
+@Epic("Front desk (unchanged)")
+@Feature("Bookings")
 @DisplayName("Front desk (unchanged): bookings")
 class FrontDeskBookingRegressionTest extends BaseApiTest {
 

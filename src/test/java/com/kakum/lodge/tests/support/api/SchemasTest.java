@@ -1,5 +1,7 @@
 package com.kakum.lodge.tests.support.api;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -12,6 +14,8 @@ import static org.hamcrest.Matchers.not;
  * <p>They prove the schemas check what the contract promises, and nothing more: a field added
  * later (as seasonal pricing will) must not fail a test, but a missing or wrongly typed field must.
  */
+@Epic("Test suite helpers")
+@Feature("Contract schemas")
 @DisplayName("Contract schemas: strict on what is promised, tolerant of new fields")
 class SchemasTest {
 

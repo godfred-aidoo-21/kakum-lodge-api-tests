@@ -3,6 +3,8 @@ package com.kakum.lodge.tests.booking;
 import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
 import com.kakum.lodge.tests.support.tags.Smoke;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -17,6 +19,8 @@ import static org.hamcrest.Matchers.anEmptyMap;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 
+@Epic("Guest booking")
+@Feature("Unknown cabin")
 @DisplayName("Book a cabin: an unknown cabin is reported with 404")
 class CabinBookingNotFoundTest extends BaseApiTest {
 

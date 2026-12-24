@@ -3,6 +3,7 @@ package com.kakum.lodge.tests.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import io.qameta.allure.restassured.AllureRestAssured;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.config.JsonConfig;
 import io.restassured.config.LogConfig;
@@ -39,6 +40,8 @@ public final class RequestSpecs {
                 .setConfig(restAssuredConfig())
                 .setContentType(ContentType.JSON)
                 .setAccept(ContentType.JSON)
+                // Attaches every request and response to its test in the Allure report.
+                .addFilter(new AllureRestAssured())
                 .build();
     }
 

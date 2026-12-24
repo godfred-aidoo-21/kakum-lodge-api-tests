@@ -3,6 +3,10 @@ package com.kakum.lodge.tests.booking;
 import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
 import com.kakum.lodge.tests.support.tags.Smoke;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -30,6 +34,9 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
+@Epic("Guest booking")
+@Feature("Overlapping bookings")
+@Severity(SeverityLevel.CRITICAL)
 @DisplayName("Book a cabin: overlapping dates are refused with 409")
 class CabinBookingConflictTest extends BaseApiTest {
 
@@ -44,6 +51,7 @@ class CabinBookingConflictTest extends BaseApiTest {
     }
 
     @Nested
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("against another guest booking")
     class AgainstGuestBooking {
 
@@ -133,6 +141,7 @@ class CabinBookingConflictTest extends BaseApiTest {
     }
 
     @Nested
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("against a front-desk booking")
     class AgainstFrontDeskBooking {
 
@@ -154,6 +163,7 @@ class CabinBookingConflictTest extends BaseApiTest {
     }
 
     @Nested
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("stays that do not overlap are accepted")
     class NoOverlap {
 

@@ -4,6 +4,10 @@ import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
 import com.kakum.lodge.tests.support.request.BookingRequestBuilder;
 import com.kakum.lodge.tests.support.tags.Smoke;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -40,6 +44,9 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
  * Retry safety: a guest's app that sends the same booking again, with the same
  * {@code Idempotency-Key}, must never create a second booking.
  */
+@Epic("Guest booking")
+@Feature("Retry safety")
+@Severity(SeverityLevel.CRITICAL)
 @DisplayName("Book a cabin: retrying a request never creates a duplicate booking")
 class IdempotencyTest extends BaseApiTest {
 
@@ -55,6 +62,7 @@ class IdempotencyTest extends BaseApiTest {
     }
 
     @Nested
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("the same request sent again with the same key")
     class SameRequestRepeated {
 
@@ -137,6 +145,7 @@ class IdempotencyTest extends BaseApiTest {
     }
 
     @Nested
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("a retry that differs only in formatting")
     class FormattingDifferences {
 
@@ -177,6 +186,7 @@ class IdempotencyTest extends BaseApiTest {
     }
 
     @Nested
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("the same key sent with a different request")
     class SameKeyDifferentRequest {
 
@@ -239,6 +249,7 @@ class IdempotencyTest extends BaseApiTest {
     }
 
     @Nested
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("a retry after the first attempt failed")
     class RetryAfterFailure {
 
@@ -301,6 +312,7 @@ class IdempotencyTest extends BaseApiTest {
     }
 
     @Nested
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("the same request sent with a new key")
     class NewKey {
 

@@ -9,7 +9,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
  * Base for every API test.
  *
  * <ul>
- *   <li>Before any test runs, {@link ApiAvailableExtension} checks that the API is reachable.</li>
+ *   <li>Before any test runs, {@link ApiAvailableExtension} checks that the API is reachable,
+ *       and {@link AllureEnvironmentExtension} records which API is being tested.</li>
  *   <li>{@link #LODGE_API} is the request specification every request starts from:
  *       {@code given().spec(LODGE_API)}.</li>
  *   <li>Each test gets its own {@link #fixtures} for its setup. JUnit creates a new test
@@ -18,7 +19,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
  *       again against the same server.</li>
  * </ul>
  */
-@ExtendWith(ApiAvailableExtension.class)
+@ExtendWith({ApiAvailableExtension.class, AllureEnvironmentExtension.class})
 public abstract class BaseApiTest {
 
     protected static final RequestSpecification LODGE_API = RequestSpecs.lodgeApi();

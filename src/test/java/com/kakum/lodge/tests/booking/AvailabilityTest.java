@@ -3,6 +3,8 @@ package com.kakum.lodge.tests.booking;
 import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
 import com.kakum.lodge.tests.support.tags.Smoke;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -35,6 +37,8 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
  * Availability: the booked dates in a window and, when the cabin is free, a price quote, so a
  * guest's app can show what is taken and what a stay costs before the guest commits.
  */
+@Epic("Guest booking")
+@Feature("Availability")
 @DisplayName("Availability: booked dates and a price quote before booking")
 class AvailabilityTest extends BaseApiTest {
 

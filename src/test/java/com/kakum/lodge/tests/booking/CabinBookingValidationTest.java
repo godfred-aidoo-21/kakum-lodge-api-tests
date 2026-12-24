@@ -4,6 +4,8 @@ import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
 import com.kakum.lodge.tests.support.request.BookingRequestBuilder;
 import com.kakum.lodge.tests.support.tags.Smoke;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -37,6 +39,8 @@ import static org.hamcrest.Matchers.anEmptyMap;
 import static org.hamcrest.Matchers.empty;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
+@Epic("Guest booking")
+@Feature("Input validation")
 @DisplayName("Book a cabin: invalid input is rejected with 400 and field-level detail")
 class CabinBookingValidationTest extends BaseApiTest {
 
