@@ -14,8 +14,8 @@ This suite only talks to the API through its public endpoints. It has no access 
 code or data store, so every check is made through HTTP requests and responses.
 
 **Test strategy:** [docs/TEST-STRATEGY.md](docs/TEST-STRATEGY.md) covers the endpoints in scope,
-the tools, and exactly which tests prove that a retried booking is never duplicated and that an
-overlapping booking is refused.
+the tools, exactly which tests prove that a retried booking is never duplicated and that an
+overlapping booking is refused, what each test covers, and what is not covered.
 
 **154 tests, all passing** against the running API: 144 API tests over real HTTP, plus 10 unit
 tests for the suite's own helpers (dates and contract schemas).
@@ -29,14 +29,7 @@ tests for the suite's own helpers (dates and contract schemas).
 - [The Allure report](#the-allure-report)
 - [Postman collection](#postman-collection)
 - [Project structure](#project-structure)
-- [Test notes](#test-notes)
-  - [Approach](#approach)
-  - [What is covered](#what-is-covered)
-  - [Boundaries tested from both sides](#boundaries-tested-from-both-sides)
-  - [Evidence that the tests can fail](#evidence-that-the-tests-can-fail)
-  - [Evidence that reruns are safe](#evidence-that-reruns-are-safe)
-  - [What is not covered](#what-is-not-covered)
-  - [Observations about the API](#observations-about-the-api)
+- [What is tested](#what-is-tested)
 
 ## Prerequisites
 
@@ -277,8 +270,8 @@ kakum-lodge-api-tests/
 ├── Dockerfile                                Runs the suite in a container
 ├── .dockerignore                             Keeps the image to pom.xml and src/
 ├── .gitattributes                            Keeps shell scripts on Linux line endings
-├── README.md                                 This file: how to run the suite, and the test notes
-├── docs/TEST-STRATEGY.md                     The API test strategy note
+├── README.md                                 This file: how to run the suite
+├── docs/TEST-STRATEGY.md                     The test strategy: scope, tools, coverage, evidence, limits
 ├── postman/                                  Collection for exploring and sanity-checking the API
 │   ├── kakum-lodge-api.postman_collection.json
 │   └── kakum-lodge-local.postman_environment.json
@@ -361,149 +354,16 @@ void bookingUnknownCabin() {
 `LODGE_API` carries the base URL, JSON headers, exact number handling and date format, so no
 test repeats them. Anything a test creates through `fixtures` is removed after it.
 
-## Test notes
+## What is tested
 
-What this suite checks, how, and what it does not.
+Everything about *what* the suite checks is in the
+[test strategy](docs/TEST-STRATEGY.md):
 
-### Approach
-
-This is a **black-box** suite. It sees only what a real client sees: URLs, status codes, headers
-and JSON. It complements the API's own tests rather than repeating them:
-
-| | API repo's tests | This suite |
-| --- | --- | --- |
-| How requests are sent | MockMvc, inside the application | REST Assured, over real HTTP to the running server |
-| Dependencies | Mocked (Mockito) in unit tests | Real |
-| "Today" | Fixed at 2027-01-01 | The real date, in the lodge's time zone |
-| Can see | Code, services and stored data | Only the HTTP contract |
-
-**Practices the suite follows**
-
-- **Every request under test is written out in the test** as `given() ... when() ... then()`.
-  Only setup (creating the cabin a test needs) goes through the `LodgeFixtures` helper.
-- **Every test creates its own data** in a new cabin and removes it afterwards. No test relies on
-  the lodge's seed data, on another test, or on running in a particular order. The lodge's own
-  cabins and bookings are never changed.
-- **Dates are relative to today** in the lodge's time zone (`api.lodgeTimeZone`), never hard-coded,
-  so the suite does not start failing as the calendar moves on.
-- **Every idempotency key is a new UUID**, so a rerun never replays an earlier run's booking.
-- **Every response is checked against its contract, not just its status code.** One line,
-  such as `.spec(created(guestBooking()))`, `.spec(ok(frontDeskBookingList()))` or
-  `.spec(apiError(409))`, checks the status code, the JSON `Content-Type` header and the body
-  against its schema. `noContent()` checks a `204` has an empty body. Tests then add their own
-  checks on the values and on headers such as `Location`, `Idempotent-Replayed` and
-  `Cache-Control`.
-- **Side effects are checked, not only responses.** For example, "no duplicate" is proven by
-  listing the cabin's bookings and finding exactly one.
-- **Contracts are checked with JSON schemas** derived from the API's `docs/openapi.yaml`. They
-  check what the contract promises: every field the API always sends must be there (the spec
-  itself marks none as required), with the right type and format. **Fields the API adds later are
-  allowed**, so a new field (for example from seasonal pricing) does not fail a test that has
-  nothing to do with it. `SchemasTest` proves both halves of this rule.
-- **Money is compared exactly** as `BigDecimal`, never as `double`.
-- **Expected values are worked out from the inputs** (for example `rate × nights`) rather than
-  typed in.
-
-### What is covered
-
-| Class | Tests | Behaviour | Status codes |
-| --- | ---: | --- | --- |
-| `booking/CabinBookingCreateTest` | 5 | Booking a cabin: `Location`, body, per-night price and that the total is the sum of the nights; the booking is readable at `Location` and listed for the front desk; back-to-back stays | 201, 200 |
-| `booking/CabinBookingValidationTest` | 33 | Every invalid field named in `fields` (exactly one per mistake); `Idempotency-Key` missing or malformed; bodies the API cannot read; non-numeric cabin id; a rejected request creates nothing; values at each limit accepted | 400, 201 |
-| `booking/CabinBookingNotFoundTest` | 3 | Unknown cabin, for booking and availability; nothing created | 404 |
-| `booking/CabinBookingConflictTest` | 13 | Seven ways two stays can overlap; clash with a front-desk booking; refused booking creates nothing; cancelled dates bookable again; touching stays and another cabin accepted | 409, 201 |
-| `booking/IdempotencyTest` | 11 | Same request with the same key replays the original (same id, `Location` and body, `Idempotent-Replayed: true`), leaving exactly one booking; field order and spacing do not matter; same key with different content; retry after a 409 or 400 is judged fresh; same body with a new key is a new attempt | 201, 422, 409, 400 |
-| `booking/ConcurrencyOverHttpTest` | 2 | 10 simultaneous identical requests create one booking; 10 simultaneous guests for the same dates get one 201 and nine 409s | 201, 409 |
-| `booking/BookingHistoryTest` | 11 | CREATED, UPDATED and CANCELLED, oldest first, with source; snapshot per version; agreed price kept on a guests-only change; history survives cancellation; replays add no event; front-desk creates recorded; unknown and non-numeric ids | 200, 404, 400 |
-| `booking/AvailabilityTest` | 17 | Free cabin with quote; quote equals the price a booking then gets; booked ranges sorted, partial overlap, touching window, cancelled booking; no guest names or phone numbers exposed; `Cache-Control: no-store`; every invalid window; a non-numeric cabin id | 200, 400 |
-| `regression/FrontDeskCabinRegressionTest` | 18 | Cabin list, read, create, update, delete as before; unknown cabin; invalid cabins, including several fields at once; a rejected update changes nothing; a non-numeric id on GET, PUT and DELETE | 200, 201, 204, 400, 404 |
-| `regression/FrontDeskBookingRegressionTest` | 31 | Booking list (all and per cabin), read, create, update, cancel as before; still no key needed, no overlap check, past dates allowed; unknown cabin or cancelled booking; invalid bookings on POST and PUT, a rejected update changing nothing; a non-numeric id on GET, PUT and DELETE and in `?cabinId=` | 200, 201, 204, 400, 404 |
-| `support/StayTest` | 6 | The suite's own date arithmetic (unit tests, no API) | |
-| `support/api/SchemasTest` | 4 | The contract schemas accept new fields at any level, but reject a missing field or a wrong type or format (unit tests, no API) | |
-
-Tags: `smoke` (9 tests, one per feature), `regression` (49), `concurrency` (2). See
-[Running part of the suite](#running-part-of-the-suite).
-
-### Boundaries tested from both sides
-
-| Rule | Accepted | Rejected |
-| --- | --- | --- |
-| Check-in date | today | yesterday |
-| Length of stay | 1 night; exactly 90 nights | 0 nights; check-out before check-in; 91 nights |
-| Guests | 1; exactly what the cabin sleeps | 0; one more than the cabin sleeps |
-| `guestName` | 100 characters | 101 characters; blank |
-| `phone` | 20 characters | 21 characters; blank |
-| `Idempotency-Key` | a UUID | 7 characters; 65 characters; spaces; underscore |
-| Overlap | checking out on another stay's check-in day; checking in on its check-out day | sharing just one night at either end |
-| Availability window | exactly 90 nights | 91 nights; `to` on or before `from` |
-
-### Evidence that the tests can fail
-
-A test that cannot fail proves nothing. For every test class, an expectation was broken on
-purpose, the run was checked to fail on exactly the expected tests, and the change was reverted.
-
-| Class | Deliberate change | Result |
-| --- | --- | --- |
-| `CabinBookingCreateTest` | Expected one night too many; expected the wrong id in `Location` | Those 2 tests failed |
-| `CabinBookingValidationTest` | Expected the wrong field; sent 91 nights at the 90-night boundary | Those 2 tests failed |
-| `CabinBookingNotFoundTest` | Used a real cabin instead of an unknown one | Failed: 201 instead of 404 |
-| `CabinBookingConflictTest` | Made an overlapping stay only touch; skipped the cancellation | Those 2 tests failed |
-| `IdempotencyTest` | Sent the retry with a **new** key, as a client without retry safety would | Failed: `Expected status code <201> but was <409>` |
-| `ConcurrencyOverHttpTest` | Gave each of the 10 "retries" its own key | Failed: `Expected every item <201> but an item was <409>` |
-| `BookingHistoryTest` | Expected the wrong source for the cancellation; expected 2 events after a replay | Those 2 tests failed |
-| `AvailabilityTest` | Expected the ranges in the wrong order; used an overlapping window where a touching one belongs | Those 2 tests failed |
-| `FrontDeskCabinRegressionTest` | Skipped the delete; expected `sleeps` not to be named | Those 2 tests failed |
-| `FrontDeskBookingRegressionTest` | Expected 2 bookings in a per-cabin list; expected `phone` not to be named | Those 2 tests failed |
-| `SchemasTest` | Put back the earlier schema that rejected unknown fields | `newFieldsAreAllowed` failed |
-
-### Evidence that reruns are safe
-
-The whole suite (`mvn verify`, including the Allure report) was run twice in a row against the
-same running server, with no restart:
-
-| | Run 1 | Run 2 |
-| --- | --- | --- |
-| Result | 139 passed | 139 passed |
-| Time | 52 s | 50 s |
-| Server afterwards | 3 cabins, 2 bookings (as before) | 3 cabins, 2 bookings (as before) |
-
-It also passes against a freshly restarted API: in the pipeline, every run starts a new API built
-from the API repository, and the suite passes there too, in Docker. The concurrency tests passed
-on three local runs in a row.
-
-### What is not covered
-
-- **Idempotency-key expiry.** The API forgets keys after 24 hours (`lodge.idempotency-key-ttl`).
-  A black-box suite cannot move the server's clock, and waiting a day is not practical. The API's
-  own `IdempotencyRepositoryTest` covers expiry.
-- **Restarts and several servers.** The API keeps data and locks in memory, so a booking does not
-  survive a restart and the locks protect only one instance. The suite runs against a single
-  instance.
-- **Why the concurrency tests pass.** They prove the API behaves correctly under simultaneous
-  requests. Proving that its locks are the reason would mean removing them, which means changing
-  the API's code. The API's own README records that check for its service-level tests.
-- **Load and speed.** 10 simultaneous requests are enough to expose a race, but this is not a load
-  test, and response times are not asserted.
-- **Exact currency.** The currency is configurable (`lodge.currency`), so the suite checks it is a
-  three-letter code rather than a particular currency.
-- **A changed stay at the front desk.** The tests show the agreed price is kept when only the
-  guests change. What happens to the price when the front desk changes a booking's dates or cabin
-  is not tested.
-- **Security.** The API has no authentication, so there is nothing to test there.
-- **Parallel test execution.** Tests are written to be independent and the helpers are
-  thread-safe, but the suite runs one test at a time.
-
-### Observations about the API
-
-Things the suite pins down that the team may want to know about. None of them is a test failure.
-
-- **The front desk can still double-book.** `POST` and `PUT /api/bookings` were deliberately left
-  unchanged, so they have no overlap check. The guest endpoint does refuse to clash with front-desk
-  bookings, but not the other way round. `FrontDeskBookingRegressionTest` pins the current
-  behaviour, so changing it later will need that test updated on purpose.
-- **Cleanup leaves history behind, by design.** Cancelling a test booking records a `CANCELLED`
-  event, and history is append-only, so the events of test bookings stay on the server until it
-  restarts.
-- **"Check-in today" could fail at midnight.** If a run happens exactly as the date changes in
-  Africa/Accra, "today" can differ between building the request and the server checking it. This is
-  very unlikely.
+- the endpoints and methods in scope, and the tests that prove retry safety and overlap rejection
+  ([section 3](docs/TEST-STRATEGY.md#3-the-two-guarantees-and-the-tests-that-prove-them));
+- what each test class covers ([section 7](docs/TEST-STRATEGY.md#7-what-is-covered)) and the
+  boundaries tested from both sides ([section 8](docs/TEST-STRATEGY.md#8-boundaries-tested-from-both-sides));
+- evidence that the tests can fail and that reruns are safe
+  ([section 9](docs/TEST-STRATEGY.md#9-evidence-that-the-tests-work));
+- what is not covered, and observations about the API
+  ([sections 11 and 12](docs/TEST-STRATEGY.md#11-what-is-not-covered-and-risks)).
