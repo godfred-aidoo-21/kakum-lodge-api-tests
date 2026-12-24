@@ -12,7 +12,7 @@ import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInC
  * are rejected. So a missing, renamed, wrongly typed or extra field fails the test.
  *
  * <pre>{@code
- * lodge.getCabin(id).then().body(Schemas.cabin());
+ * given().spec(LODGE_API).when().get(CABIN, id).then().body(Schemas.cabin());
  * }</pre>
  */
 public final class Schemas {

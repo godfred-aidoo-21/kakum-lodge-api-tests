@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static com.kakum.lodge.tests.support.TestData.newIdempotencyKey;
+import static com.kakum.lodge.tests.support.api.ApiPaths.BOOKINGS;
 import static com.kakum.lodge.tests.support.api.ApiPaths.CABIN_BOOKINGS;
 import static com.kakum.lodge.tests.support.api.ApiPaths.IDEMPOTENCY_KEY_HEADER;
 import static com.kakum.lodge.tests.support.api.ApiResponses.apiError;
@@ -25,6 +26,7 @@ import static com.kakum.lodge.tests.support.api.ApiResponses.fieldError;
 import static com.kakum.lodge.tests.support.request.BookingRequestBuilder.*;
 import static com.kakum.lodge.tests.support.request.CabinRequestBuilder.DEFAULT_SLEEPS;
 import static com.kakum.lodge.tests.support.request.CabinRequestBuilder.aCabin;
+import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.anEmptyMap;
 import static org.hamcrest.Matchers.aMapWithSize;
 import static org.hamcrest.Matchers.empty;
@@ -68,12 +70,17 @@ class CabinBookingValidationTest extends BaseApiTest {
         @MethodSource("invalidFields")
         void isRejectedNamingTheField(String description, UnaryOperator<BookingRequestBuilder> change,
                                       String expectedField) {
-            long cabinId = lodge.givenCabin(aCabin().sleeps(DEFAULT_SLEEPS));
+            long cabinId = fixtures.givenCabin(aCabin().sleeps(DEFAULT_SLEEPS));
 
-            lodge.bookCabin(cabinId, newIdempotencyKey(), change.apply(aGuestBooking()).build())
-                    .then()
-                    .spec(fieldError(expectedField))
-                    .body("fields", aMapWithSize(1));
+            given()
+                .spec(LODGE_API)
+                .header(IDEMPOTENCY_KEY_HEADER, newIdempotencyKey())
+                .body(change.apply(aGuestBooking()).build())
+            .when()
+                .post(CABIN_BOOKINGS, cabinId)
+            .then()
+                .spec(fieldError(expectedField))
+                .body("fields", aMapWithSize(1));
         }
 
         private static Arguments invalid(String description, UnaryOperator<BookingRequestBuilder> change,
@@ -89,12 +96,16 @@ class CabinBookingValidationTest extends BaseApiTest {
         @Test
         @DisplayName("missing → 400 naming Idempotency-Key")
         void missing() {
-            long cabinId = lodge.givenCabin();
+            long cabinId = fixtures.givenCabin();
 
-            lodge.bookCabinWithoutKey(cabinId, aGuestBooking().build())
-                    .then()
-                    .spec(fieldError(IDEMPOTENCY_KEY_HEADER))
-                    .body("fields", aMapWithSize(1));
+            given()
+                .spec(LODGE_API)
+                .body(aGuestBooking().build())
+            .when()
+                .post(CABIN_BOOKINGS, cabinId)
+            .then()
+                .spec(fieldError(IDEMPOTENCY_KEY_HEADER))
+                .body("fields", aMapWithSize(1));
         }
 
         @ParameterizedTest(name = "\"{0}\" → 400 naming Idempotency-Key")
@@ -104,12 +115,17 @@ class CabinBookingValidationTest extends BaseApiTest {
                 "has spaces in it",
                 "key_with_underscore"})
         void malformed(String key) {
-            long cabinId = lodge.givenCabin();
+            long cabinId = fixtures.givenCabin();
 
-            lodge.bookCabin(cabinId, key, aGuestBooking().build())
-                    .then()
-                    .spec(fieldError(IDEMPOTENCY_KEY_HEADER))
-                    .body("fields", aMapWithSize(1));
+            given()
+                .spec(LODGE_API)
+                .header(IDEMPOTENCY_KEY_HEADER, key)
+                .body(aGuestBooking().build())
+            .when()
+                .post(CABIN_BOOKINGS, cabinId)
+            .then()
+                .spec(fieldError(IDEMPOTENCY_KEY_HEADER))
+                .body("fields", aMapWithSize(1));
         }
     }
 
@@ -120,14 +136,17 @@ class CabinBookingValidationTest extends BaseApiTest {
         @ParameterizedTest(name = "{0} → 400")
         @MethodSource("unreadableBodies")
         void isRejected(String description, String rawBody) {
-            long cabinId = lodge.givenCabin();
+            long cabinId = fixtures.givenCabin();
 
-            api().header(IDEMPOTENCY_KEY_HEADER, newIdempotencyKey())
-                    .body(rawBody)
-                    .post(CABIN_BOOKINGS, cabinId)
-                    .then()
-                    .spec(apiError(400))
-                    .body("fields", anEmptyMap());
+            given()
+                .spec(LODGE_API)
+                .header(IDEMPOTENCY_KEY_HEADER, newIdempotencyKey())
+                .body(rawBody)
+            .when()
+                .post(CABIN_BOOKINGS, cabinId)
+            .then()
+                .spec(apiError(400))
+                .body("fields", anEmptyMap());
         }
 
         static Stream<Arguments> unreadableBodies() {
@@ -169,11 +188,14 @@ class CabinBookingValidationTest extends BaseApiTest {
         @Test
         @DisplayName("not a number → 400 naming cabinId")
         void notANumber() {
-            api().header(IDEMPOTENCY_KEY_HEADER, newIdempotencyKey())
-                    .body(aGuestBooking().build())
-                    .post(CABIN_BOOKINGS, "abc")
-                    .then()
-                    .spec(fieldError("cabinId"));
+            given()
+                .spec(LODGE_API)
+                .header(IDEMPOTENCY_KEY_HEADER, newIdempotencyKey())
+                .body(aGuestBooking().build())
+            .when()
+                .post(CABIN_BOOKINGS, "abc")
+            .then()
+                .spec(fieldError("cabinId"));
         }
     }
 
@@ -184,16 +206,25 @@ class CabinBookingValidationTest extends BaseApiTest {
         @Test
         @DisplayName("creates no booking")
         void createsNothing() {
-            long cabinId = lodge.givenCabin();
+            long cabinId = fixtures.givenCabin();
 
-            lodge.bookCabin(cabinId, newIdempotencyKey(), aGuestBooking().without(PHONE).build())
-                    .then()
-                    .statusCode(400);
+            given()
+                .spec(LODGE_API)
+                .header(IDEMPOTENCY_KEY_HEADER, newIdempotencyKey())
+                .body(aGuestBooking().without(PHONE).build())
+            .when()
+                .post(CABIN_BOOKINGS, cabinId)
+            .then()
+                .statusCode(400);
 
-            lodge.listBookings(cabinId)
-                    .then()
-                    .statusCode(200)
-                    .body("$", empty());
+            given()
+                .spec(LODGE_API)
+                .queryParam("cabinId", cabinId)
+            .when()
+                .get(BOOKINGS)
+            .then()
+                .statusCode(200)
+                .body("$", empty());
         }
     }
 
@@ -219,11 +250,16 @@ class CabinBookingValidationTest extends BaseApiTest {
         @ParameterizedTest(name = "{0} → 201")
         @MethodSource("boundaries")
         void isAccepted(String description, UnaryOperator<BookingRequestBuilder> change) {
-            long cabinId = lodge.givenCabin(aCabin().sleeps(DEFAULT_SLEEPS));
+            long cabinId = fixtures.givenCabin(aCabin().sleeps(DEFAULT_SLEEPS));
 
-            lodge.bookCabin(cabinId, newIdempotencyKey(), change.apply(aGuestBooking()).build())
-                    .then()
-                    .statusCode(201);
+            given()
+                .spec(LODGE_API)
+                .header(IDEMPOTENCY_KEY_HEADER, newIdempotencyKey())
+                .body(change.apply(aGuestBooking()).build())
+            .when()
+                .post(CABIN_BOOKINGS, cabinId)
+            .then()
+                .statusCode(201);
         }
     }
 }

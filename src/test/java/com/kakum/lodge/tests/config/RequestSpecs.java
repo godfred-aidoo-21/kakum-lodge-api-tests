@@ -12,29 +12,28 @@ import io.restassured.http.ContentType;
 import io.restassured.path.json.config.JsonPathConfig;
 import io.restassured.specification.RequestSpecification;
 
-import static io.restassured.RestAssured.given;
-
 /**
  * The one place requests to the API are configured: where the API is, how bodies are written
  * and read, and when requests are logged.
  *
- * <p>All configuration lives in one immutable request specification. RestAssured's global
- * static settings are never changed, so nothing leaks between tests, and the specification is
- * built once by class initialisation, which the JVM makes thread-safe.
+ * <p>Used as {@code given().spec(RequestSpecs.lodgeApi())}. It replaces a
+ * {@code .baseUri(...)} in every test, and RestAssured's global static settings are never
+ * changed, so nothing leaks between tests. The specification is built once by class
+ * initialisation, which the JVM makes thread-safe.
  */
 public final class RequestSpecs {
 
-    private static final RequestSpecification JSON_API = buildJsonApiSpec();
+    private static final RequestSpecification LODGE_API = buildLodgeApiSpec();
 
     private RequestSpecs() {
     }
 
-    /** Start of every request: JSON in and out, using the shared configuration. */
-    public static RequestSpecification jsonApi() {
-        return given().spec(JSON_API);
+    /** Base URL, JSON in and out, exact numbers and ISO dates, logging only on failure. */
+    public static RequestSpecification lodgeApi() {
+        return LODGE_API;
     }
 
-    private static RequestSpecification buildJsonApiSpec() {
+    private static RequestSpecification buildLodgeApiSpec() {
         return new RequestSpecBuilder()
                 .setBaseUri(ApiConfig.baseUrl())
                 .setConfig(restAssuredConfig())
