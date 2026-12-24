@@ -19,6 +19,7 @@ tests for the suite's own helpers (dates and contract schemas).
 - [Prerequisites](#prerequisites)
 - [Running the tests](#running-the-tests)
 - [The Allure report](#the-allure-report)
+- [Postman collection](#postman-collection)
 - [Project structure](#project-structure)
 - [Test notes](#test-notes)
   - [Approach](#approach)
@@ -133,12 +134,53 @@ What it shows:
 The raw results are in `target/allure-results`. To browse them on a local server instead, run
 `mvn allure:serve`.
 
+## Postman collection
+
+`postman/` holds the collection used to explore the API and sanity-check the same endpoints by
+hand. The REST Assured suite is what runs in the pipeline; the collection is for a quick look,
+or for trying a request before writing a test for it.
+
+| File | What it is |
+| --- | --- |
+| `kakum-lodge-api.postman_collection.json` | 30 requests covering every endpoint and method, each with checks on status, headers and body |
+| `kakum-lodge-local.postman_environment.json` | `baseUrl` for an API running locally on port 8080 |
+
+It runs top to bottom as one flow, so it works with **Run collection** in Postman or from the
+command line:
+
+| Folder | What it does |
+| --- | --- |
+| 1. Cabins | Creates its own cabin, then lists, reads and updates it; unknown cabin (404); invalid cabin (400) |
+| 2. Book a cabin | Books the cabin (201); sends the same request again and gets the same booking, then checks there is only one; same key with different content (422); overlapping dates (409); missing key and past check-in (400); unknown cabin (404) |
+| 3. Availability | Booked window (not available, `Cache-Control: no-store`); free window (with a quote); invalid window (400) |
+| 4. Front desk bookings | Creates, lists, reads and updates bookings; unknown booking (404); check-out not after check-in (400) |
+| 5. History and clean-up | Cancels the booking (204) and shows it is gone (404) but its history is kept; then removes everything the run created |
+
+Dates are worked out from today, and every booking attempt uses a new `Idempotency-Key` except
+the requests that repeat one on purpose, so the collection can be run again and again.
+
+**In Postman:** import both files, select the *Kakum Lodge - local* environment, start the API,
+and run the collection.
+
+**From the command line,** with Node.js installed:
+
+```bash
+npx newman run postman/kakum-lodge-api.postman_collection.json \
+  -e postman/kakum-lodge-local.postman_environment.json
+```
+
+Result against the running API: 30 requests, 98 checks, all passing, and the server left as it
+was found.
+
 ## Project structure
 
 ```
 kakum-lodge-api-tests/
 ├── pom.xml                                   Pinned dependencies; Surefire, Failsafe and Allure; the test settings
 ├── README.md                                 This file: how to run the suite, and the test notes
+├── postman/                                  Collection for exploring and sanity-checking the API
+│   ├── kakum-lodge-api.postman_collection.json
+│   └── kakum-lodge-local.postman_environment.json
 └── src/test/
     ├── resources/schemas/                    JSON schemas, derived from the API's docs/openapi.yaml
     │   ├── definitions.json                  Shared parts: date, price
