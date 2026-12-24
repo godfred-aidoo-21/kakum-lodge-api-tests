@@ -18,6 +18,8 @@
 
         <!-- Where the API under test is running; override with -Dapi.baseUrl=... -->
         <api.baseUrl>http://localhost:8080</api.baseUrl>
+        <!-- Must match the API's lodge.time-zone, which decides what "today" is -->
+        <api.lodgeTimeZone>Africa/Accra</api.lodgeTimeZone>
 
         <rest-assured.version>6.3.0</rest-assured.version>
         <junit.version>5.13.4</junit.version>
@@ -102,6 +104,7 @@
                 <configuration>
                     <systemPropertyVariables>
                         <api.baseUrl>${api.baseUrl}</api.baseUrl>
+                        <api.lodgeTimeZone>${api.lodgeTimeZone}</api.lodgeTimeZone>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
