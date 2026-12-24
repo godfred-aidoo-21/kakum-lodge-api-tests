@@ -18,6 +18,7 @@ tests for the suite's own date helper.
 
 - [Prerequisites](#prerequisites)
 - [Running the tests](#running-the-tests)
+- [Project structure](#project-structure)
 - [Test notes](#test-notes)
   - [Approach](#approach)
   - [What is covered](#what-is-covered)
@@ -35,19 +36,41 @@ tests for the suite's own date helper.
 
 ## Running the tests
 
-1. Start the API, in the API repository:
+The API and the tests live in **two separate repositories**, so use two terminals.
+
+1. **Terminal 1: start the API** in the API repository, and leave it running:
 
    ```bash
+   cd spring-web-c-kakum-lodge
    mvn spring-boot:run
    ```
 
-2. Run the suite, in this repository:
+   Wait for `Started LodgeApiApplication`. Running `mvn spring-boot:run` in *this* repository
+   fails with "No plugin found for prefix 'spring-boot'": this project contains only tests.
+
+2. **Terminal 2: run the tests** in this repository:
 
    ```bash
+   cd kakum-lodge-api-tests
    mvn test
    ```
 
-To test an API running somewhere else, pass its base URL:
+If the API is not running, the suite stops at once with one clear message instead of a
+connection error per test:
+
+```
+The Kakum Lodge API is not available (GET http://localhost:8080/api/cabins failed: java.net.ConnectException).
+Start it in the API repository with 'mvn spring-boot:run', or point the tests at it with -Dapi.baseUrl=<url>.
+```
+
+### Settings
+
+| Property | Default | What it is |
+| --- | --- | --- |
+| `api.baseUrl` | `http://localhost:8080` | Where the API under test is running |
+| `api.lodgeTimeZone` | `Africa/Accra` | The time zone the API uses for "today". Must match the API's `lodge.time-zone` |
+
+Override either on the command line, for example:
 
 ```bash
 mvn test -Dapi.baseUrl=http://localhost:9090
@@ -66,6 +89,87 @@ mvn test -Dapi.baseUrl=http://localhost:9090
 The API keeps its data in memory. The tests create their own cabins and bookings with dates
 relative to today, so they can be run repeatedly against the same running server without a
 restart.
+
+## Project structure
+
+```
+kakum-lodge-api-tests/
+├── pom.xml                                   REST Assured, JUnit 5, Surefire and the test settings
+├── README.md                                 This file: how to run the suite, and the test notes
+└── src/test/
+    ├── resources/schemas/                    JSON schemas, derived from the API's docs/openapi.yaml
+    │   ├── definitions.json                  Shared parts: date, price
+    │   ├── api-error.json                    Every 4xx response
+    │   ├── cabin.json                        A cabin
+    │   ├── booking.json                      A front-desk booking (no price)
+    │   ├── cabin-booking.json                A guest booking, with its price
+    │   ├── availability.json                 An availability answer
+    │   └── booking-history.json              A booking's history
+    └── java/com/kakum/lodge/tests/
+        ├── booking/                          The book-a-cabin feature
+        │   ├── CabinBookingCreateTest.java       Successful bookings (201)
+        │   ├── CabinBookingValidationTest.java   Invalid input and boundaries (400)
+        │   ├── CabinBookingNotFoundTest.java     Unknown cabin (404)
+        │   ├── CabinBookingConflictTest.java     Overlapping dates (409)
+        │   ├── IdempotencyTest.java              Retry safety (201 replay, 422)
+        │   ├── ConcurrencyOverHttpTest.java      Simultaneous requests
+        │   ├── BookingHistoryTest.java           Booking history
+        │   └── AvailabilityTest.java             Availability and price quote
+        ├── regression/                       The front desk's existing endpoints, unchanged
+        │   ├── FrontDeskCabinRegressionTest.java
+        │   └── FrontDeskBookingRegressionTest.java
+        ├── config/                           How the suite reaches the API
+        │   ├── ApiConfig.java                    Settings: base URL, lodge time zone
+        │   ├── RequestSpecs.java                 The shared REST Assured request specification
+        │   ├── ApiAvailableExtension.java        Stops the run with a clear message if the API is down
+        │   └── BaseApiTest.java                  Base class: LODGE_API, fixtures, cleanup after each test
+        └── support/                          Helpers the tests share
+            ├── api/
+            │   ├── ApiPaths.java                 URL templates and header names
+            │   ├── ApiResponses.java             Reusable checks: apiError(status), fieldError(field)
+            │   └── Schemas.java                  Matchers for the JSON schemas
+            ├── fixtures/LodgeFixtures.java       Test setup (givenCabin, ...) and cleanup
+            ├── request/                          Request bodies, valid by default
+            │   ├── RequestBody.java                  with(field, value), without(field)
+            │   ├── BookingRequestBuilder.java        aGuestBooking(), aFrontDeskBooking(cabinId)
+            │   └── CabinRequestBuilder.java          aCabin()
+            ├── tags/                             Annotations for running part of the suite
+            │   ├── Smoke.java                        @Smoke: one key test per feature
+            │   ├── Regression.java                   @Regression: the front desk's endpoints
+            │   └── Concurrency.java                  @Concurrency: simultaneous requests
+            ├── Stay.java                         A check-in and check-out pair
+            ├── StayTest.java                     Unit tests for Stay
+            ├── TestDates.java                    Dates relative to today in the lodge's time zone
+            ├── TestData.java                     New idempotency keys and unique names
+            └── Concurrently.java                 Runs requests on several threads at the same moment
+```
+
+### How a test is written
+
+Setup goes through the fixtures in one line. The request being tested is always written out in
+full with REST Assured:
+
+```java
+@Test
+@DisplayName("booking an unknown cabin → 404 naming the cabin")
+void bookingUnknownCabin() {
+    long unknownCabinId = fixtures.givenUnknownCabinId();
+
+    given()
+        .spec(LODGE_API)
+        .header(IDEMPOTENCY_KEY_HEADER, newIdempotencyKey())
+        .body(aGuestBooking().build())
+    .when()
+        .post(CABIN_BOOKINGS, unknownCabinId)
+    .then()
+        .spec(apiError(404))
+        .body("message", containsString(String.valueOf(unknownCabinId)))
+        .body("fields", anEmptyMap());
+}
+```
+
+`LODGE_API` carries the base URL, JSON headers, exact number handling and date format, so no
+test repeats them. Anything a test creates through `fixtures` is removed after it.
 
 ## Test notes
 
