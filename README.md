@@ -11,6 +11,22 @@ existing front-desk endpoints, and the guest booking feature (retry-safe booking
 This suite only talks to the API through its public endpoints. It has no access to the API's
 code or data store, so every check is made through HTTP requests and responses.
 
+**135 tests, all passing** against the running API: 129 API tests over real HTTP, plus 6 unit
+tests for the suite's own date helper.
+
+## Contents
+
+- [Prerequisites](#prerequisites)
+- [Running the tests](#running-the-tests)
+- [Test notes](#test-notes)
+  - [Approach](#approach)
+  - [What is covered](#what-is-covered)
+  - [Boundaries tested from both sides](#boundaries-tested-from-both-sides)
+  - [Evidence that the tests can fail](#evidence-that-the-tests-can-fail)
+  - [Evidence that reruns are safe](#evidence-that-reruns-are-safe)
+  - [What is not covered](#what-is-not-covered)
+  - [Observations about the API](#observations-about-the-api)
+
 ## Prerequisites
 
 - JDK 21
@@ -53,4 +69,135 @@ restart.
 
 ## Test notes
 
-See [TESTING.md](TESTING.md) for what is covered, how, and what is not.
+What this suite checks, how, and what it does not.
+
+### Approach
+
+This is a **black-box** suite. It sees only what a real client sees: URLs, status codes, headers
+and JSON. It complements the API's own tests rather than repeating them:
+
+| | API repo's tests | This suite |
+| --- | --- | --- |
+| How requests are sent | MockMvc, inside the application | REST Assured, over real HTTP to the running server |
+| Dependencies | Mocked (Mockito) in unit tests | Real |
+| "Today" | Fixed at 2027-01-01 | The real date, in the lodge's time zone |
+| Can see | Code, services and stored data | Only the HTTP contract |
+
+**Practices the suite follows**
+
+- **Every request under test is written out in the test** as `given() ... when() ... then()`.
+  Only setup (creating the cabin a test needs) goes through the `LodgeFixtures` helper.
+- **Every test creates its own data** in a new cabin and removes it afterwards. No test relies on
+  the lodge's seed data, on another test, or on running in a particular order. The lodge's own
+  cabins and bookings are never changed.
+- **Dates are relative to today** in the lodge's time zone (`api.lodgeTimeZone`), never hard-coded,
+  so the suite does not start failing as the calendar moves on.
+- **Every idempotency key is a new UUID**, so a rerun never replays an earlier run's booking.
+- **Side effects are checked, not only responses.** For example, "no duplicate" is proven by
+  listing the cabin's bookings and finding exactly one.
+- **Contracts are checked with JSON schemas** derived from the API's `docs/openapi.yaml`. They are
+  stricter than the spec in two ways: every field the API always sends is required (the spec marks
+  none), and unexpected fields are rejected.
+- **Money is compared exactly** as `BigDecimal`, never as `double`.
+- **Expected values are worked out from the inputs** (for example `rate × nights`) rather than
+  typed in.
+
+### What is covered
+
+| Class | Tests | Behaviour | Status codes |
+| --- | ---: | --- | --- |
+| `booking/CabinBookingCreateTest` | 5 | Booking a cabin: `Location`, body, per-night price and that the total is the sum of the nights; the booking is readable at `Location` and listed for the front desk; back-to-back stays | 201, 200 |
+| `booking/CabinBookingValidationTest` | 33 | Every invalid field named in `fields` (exactly one per mistake); `Idempotency-Key` missing or malformed; bodies the API cannot read; non-numeric cabin id; a rejected request creates nothing; values at each limit accepted | 400, 201 |
+| `booking/CabinBookingNotFoundTest` | 3 | Unknown cabin, for booking and availability; nothing created | 404 |
+| `booking/CabinBookingConflictTest` | 13 | Seven ways two stays can overlap; clash with a front-desk booking; refused booking creates nothing; cancelled dates bookable again; touching stays and another cabin accepted | 409, 201 |
+| `booking/IdempotencyTest` | 11 | Same request with the same key replays the original (same id, `Location` and body, `Idempotent-Replayed: true`), leaving exactly one booking; field order and spacing do not matter; same key with different content; retry after a 409 or 400 is judged fresh; same body with a new key is a new attempt | 201, 422, 409, 400 |
+| `booking/ConcurrencyOverHttpTest` | 2 | 10 simultaneous identical requests create one booking; 10 simultaneous guests for the same dates get one 201 and nine 409s | 201, 409 |
+| `booking/BookingHistoryTest` | 11 | CREATED, UPDATED and CANCELLED, oldest first, with source; snapshot per version; agreed price kept on a guests-only change; history survives cancellation; replays add no event; front-desk creates recorded; unknown and non-numeric ids | 200, 404, 400 |
+| `booking/AvailabilityTest` | 16 | Free cabin with quote; quote equals the price a booking then gets; booked ranges sorted, partial overlap, touching window, cancelled booking; no guest names or phone numbers exposed; `Cache-Control: no-store`; every invalid window | 200, 400 |
+| `regression/FrontDeskCabinRegressionTest` | 15 | Cabin list, read, create, update, delete as before; unknown cabin; invalid cabins, including several fields at once; a rejected update changes nothing | 200, 201, 204, 400, 404 |
+| `regression/FrontDeskBookingRegressionTest` | 20 | Booking list (all and per cabin), read, create, update, cancel as before, with no `price`; still no key needed, no overlap check, past dates allowed; unknown cabin or cancelled booking; invalid bookings | 200, 201, 204, 400, 404 |
+| `support/StayTest` | 6 | The suite's own date arithmetic (unit tests, no API) | |
+
+Tags: `smoke` (9 tests, one per feature), `regression` (35), `concurrency` (2). See
+[Running part of the suite](#running-part-of-the-suite).
+
+### Boundaries tested from both sides
+
+| Rule | Accepted | Rejected |
+| --- | --- | --- |
+| Check-in date | today | yesterday |
+| Length of stay | 1 night; exactly 90 nights | 0 nights; check-out before check-in; 91 nights |
+| Guests | 1; exactly what the cabin sleeps | 0; one more than the cabin sleeps |
+| `guestName` | 100 characters | 101 characters; blank |
+| `phone` | 20 characters | 21 characters; blank |
+| `Idempotency-Key` | a UUID | 7 characters; 65 characters; spaces; underscore |
+| Overlap | checking out on another stay's check-in day; checking in on its check-out day | sharing just one night at either end |
+| Availability window | exactly 90 nights | 91 nights; `to` on or before `from` |
+
+### Evidence that the tests can fail
+
+A test that cannot fail proves nothing. For every test class, an expectation was broken on
+purpose, the run was checked to fail on exactly the expected tests, and the change was reverted.
+
+| Class | Deliberate change | Result |
+| --- | --- | --- |
+| `CabinBookingCreateTest` | Expected one night too many; expected the wrong id in `Location` | Those 2 tests failed |
+| `CabinBookingValidationTest` | Expected the wrong field; sent 91 nights at the 90-night boundary | Those 2 tests failed |
+| `CabinBookingNotFoundTest` | Used a real cabin instead of an unknown one | Failed: 201 instead of 404 |
+| `CabinBookingConflictTest` | Made an overlapping stay only touch; skipped the cancellation | Those 2 tests failed |
+| `IdempotencyTest` | Sent the retry with a **new** key, as a client without retry safety would | Failed: `Expected status code <201> but was <409>` |
+| `ConcurrencyOverHttpTest` | Gave each of the 10 "retries" its own key | Failed: `Expected every item <201> but an item was <409>` |
+| `BookingHistoryTest` | Expected the wrong source for the cancellation; expected 2 events after a replay | Those 2 tests failed |
+| `AvailabilityTest` | Expected the ranges in the wrong order; used an overlapping window where a touching one belongs | Those 2 tests failed |
+| `FrontDeskCabinRegressionTest` | Skipped the delete; expected `sleeps` not to be named | Those 2 tests failed |
+| `FrontDeskBookingRegressionTest` | Expected 2 bookings in a per-cabin list; expected `phone` not to be named | Those 2 tests failed |
+
+### Evidence that reruns are safe
+
+The whole suite was run twice in a row against the same running server, with no restart:
+
+| | Run 1 | Run 2 |
+| --- | --- | --- |
+| Result | 135 passed | 135 passed |
+| Time | 16 s | 19 s |
+| Server afterwards | 3 cabins, 2 bookings (as before) | 3 cabins, 2 bookings (as before) |
+
+It also passes against a freshly restarted API. The concurrency tests passed on three runs in a
+row.
+
+### What is not covered
+
+- **Idempotency-key expiry.** The API forgets keys after 24 hours (`lodge.idempotency-key-ttl`).
+  A black-box suite cannot move the server's clock, and waiting a day is not practical. The API's
+  own `IdempotencyRepositoryTest` covers expiry.
+- **Restarts and several servers.** The API keeps data and locks in memory, so a booking does not
+  survive a restart and the locks protect only one instance. The suite runs against a single
+  instance.
+- **Why the concurrency tests pass.** They prove the API behaves correctly under simultaneous
+  requests. Proving that its locks are the reason would mean removing them, which means changing
+  the API's code. The API's own README records that check for its service-level tests.
+- **Load and speed.** 10 simultaneous requests are enough to expose a race, but this is not a load
+  test, and response times are not asserted.
+- **Exact currency.** The currency is configurable (`lodge.currency`), so the suite checks it is a
+  three-letter code rather than a particular currency.
+- **A changed stay at the front desk.** The tests show the agreed price is kept when only the
+  guests change. What happens to the price when the front desk changes a booking's dates or cabin
+  is not tested.
+- **Security.** The API has no authentication, so there is nothing to test there.
+- **Parallel test execution.** Tests are written to be independent and the helpers are
+  thread-safe, but the suite runs one test at a time.
+
+### Observations about the API
+
+Things the suite pins down that the team may want to know about. None of them is a test failure.
+
+- **The front desk can still double-book.** `POST` and `PUT /api/bookings` were deliberately left
+  unchanged, so they have no overlap check. The guest endpoint does refuse to clash with front-desk
+  bookings, but not the other way round. `FrontDeskBookingRegressionTest` pins the current
+  behaviour, so changing it later will need that test updated on purpose.
+- **Cleanup leaves history behind, by design.** Cancelling a test booking records a `CANCELLED`
+  event, and history is append-only, so the events of test bookings stay on the server until it
+  restarts.
+- **"Check-in today" could fail at midnight.** If a run happens exactly as the date changes in
+  Africa/Accra, "today" can differ between building the request and the server checking it. This is
+  very unlikely.
