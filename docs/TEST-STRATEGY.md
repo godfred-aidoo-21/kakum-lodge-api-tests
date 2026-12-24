@@ -137,7 +137,7 @@ versions in the workflow.
 | --- | --- | --- |
 | Locally | `mvn verify` (API running) | `target/allure-report/index.html` |
 | Docker | `docker run ... kakum-lodge-api-tests` | `results/allure-report/index.html` |
-| Pipeline | Every push and pull request, nightly at 02:00 UTC, on demand, and when the API repository signals a change | `allure-report` artifact, plus a pass/fail summary on the run page |
+| Pipeline | Every push and pull request, nightly at 02:00 UTC, and on demand | `allure-report` artifact, plus a pass/fail summary on the run page |
 
 In the pipeline, a fresh API is built from the API repository's `main` branch and started for each
 run, so the suite always tests the latest API code.

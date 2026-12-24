@@ -34,7 +34,6 @@
         <hamcrest.version>3.0</hamcrest.version>
         <jackson.version>2.19.2</jackson.version>
         <allure.version>3.2.0</allure.version>
-        <aspectj.version>1.9.27</aspectj.version>
 
         <maven-compiler-plugin.version>3.14.0</maven-compiler-plugin.version>
         <maven-surefire-plugin.version>3.5.3</maven-surefire-plugin.version>
@@ -46,8 +45,6 @@
         <results.directory>${project.build.directory}</results.directory>
         <allure.results.directory>${results.directory}/allure-results</allure.results.directory>
         <allure.report.directory>${results.directory}/allure-report</allure.report.directory>
-        <!-- Records every call through Allure's annotations, such as @Step and @Attachment -->
-        <aspectj.agent>-javaagent:${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar</aspectj.agent>
     </properties>
 
     <dependencyManagement>
@@ -147,18 +144,10 @@
                         <include>com/kakum/lodge/tests/support/**/*Test.java</include>
                     </includes>
                     <reportsDirectory>${results.directory}/surefire-reports</reportsDirectory>
-                    <argLine>${aspectj.agent}</argLine>
                     <systemPropertyVariables>
                         <allure.results.directory>${allure.results.directory}</allure.results.directory>
                     </systemPropertyVariables>
                 </configuration>
-                <dependencies>
-                    <dependency>
-                        <groupId>org.aspectj</groupId>
-                        <artifactId>aspectjweaver</artifactId>
-                        <version>${aspectj.version}</version>
-                    </dependency>
-                </dependencies>
             </plugin>
 
             <!-- API tests against the running API -->
@@ -172,20 +161,12 @@
                         <include>com/kakum/lodge/tests/regression/**/*Test.java</include>
                     </includes>
                     <reportsDirectory>${results.directory}/failsafe-reports</reportsDirectory>
-                    <argLine>${aspectj.agent}</argLine>
                     <systemPropertyVariables>
                         <api.baseUrl>${api.baseUrl}</api.baseUrl>
                         <api.lodgeTimeZone>${api.lodgeTimeZone}</api.lodgeTimeZone>
                         <allure.results.directory>${allure.results.directory}</allure.results.directory>
                     </systemPropertyVariables>
                 </configuration>
-                <dependencies>
-                    <dependency>
-                        <groupId>org.aspectj</groupId>
-                        <artifactId>aspectjweaver</artifactId>
-                        <version>${aspectj.version}</version>
-                    </dependency>
-                </dependencies>
                 <executions>
                     <execution>
                         <goals>

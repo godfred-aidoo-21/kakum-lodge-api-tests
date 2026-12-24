@@ -171,7 +171,6 @@ How the image is built:
 | --- | --- |
 | Every push and pull request to this repository | A change to the tests is checked straight away |
 | Nightly at 02:00 UTC | A change to the API is caught even when this repository does not change |
-| `repository_dispatch` of type `api-changed` | The API repository can start a run after each of its own pushes |
 | **Run workflow** button on the Actions tab | On demand, for example before a release |
 
 **What a run does**

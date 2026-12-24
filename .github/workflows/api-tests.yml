@@ -10,9 +10,6 @@ on:
   # Nightly, so a change to the API is caught even when this repository does not change.
   schedule:
     - cron: "0 2 * * *"
-  # Lets the API repository start a run after each of its own changes.
-  repository_dispatch:
-    types: [api-changed]
 
 permissions:
   contents: read
