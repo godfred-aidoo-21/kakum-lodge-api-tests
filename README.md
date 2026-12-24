@@ -11,6 +11,10 @@ existing front-desk endpoints, and the guest booking feature (retry-safe booking
 This suite only talks to the API through its public endpoints. It has no access to the API's
 code or data store, so every check is made through HTTP requests and responses.
 
+**Test strategy:** [docs/TEST-STRATEGY.md](docs/TEST-STRATEGY.md) covers the endpoints in scope,
+the tools, and exactly which tests prove that a retried booking is never duplicated and that an
+overlapping booking is refused.
+
 **139 tests, all passing** against the running API: 129 API tests over real HTTP, plus 10 unit
 tests for the suite's own helpers (dates and contract schemas).
 
@@ -270,6 +274,7 @@ kakum-lodge-api-tests/
 ├── Dockerfile                                Runs the suite in a container
 ├── .dockerignore                             Keeps the image to pom.xml and src/
 ├── README.md                                 This file: how to run the suite, and the test notes
+├── docs/TEST-STRATEGY.md                     The API test strategy note
 ├── postman/                                  Collection for exploring and sanity-checking the API
 │   ├── kakum-lodge-api.postman_collection.json
 │   └── kakum-lodge-local.postman_environment.json
