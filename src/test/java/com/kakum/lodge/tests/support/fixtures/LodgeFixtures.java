@@ -52,6 +52,14 @@ public final class LodgeFixtures {
     }
 
     /**
+     * Registers a cabin a test created with its own request, so that {@link #cleanUp()} also
+     * removes it (and its bookings).
+     */
+    public void removeAfterTest(long cabinId) {
+        createdCabins.push(cabinId);
+    }
+
+    /**
      * The id of a cabin that does not exist: one created and then deleted. Ids are never
      * reused, so unlike a made-up number this can never clash with a real cabin.
      */
