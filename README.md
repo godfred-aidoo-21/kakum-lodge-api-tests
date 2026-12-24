@@ -1,5 +1,7 @@
 # Kakum Lodge API: Black-Box Tests
 
+[![API tests](https://github.com/godfred-aidoo-21/kakum-lodge-api-tests/actions/workflows/api-tests.yml/badge.svg)](https://github.com/godfred-aidoo-21/kakum-lodge-api-tests/actions/workflows/api-tests.yml)
+
 A REST Assured test suite that checks the Kakum Lodge cabins API from the outside, over real
 HTTP, the way a guest's app or the front desk would use it.
 
@@ -41,6 +43,8 @@ tests for the suite's own helpers (dates and contract schemas).
 - JDK 21
 - Maven 3.9 or later
 - The API running and reachable (by default on `http://localhost:8080`)
+- Optional: Docker, to [run the suite in a container](#running-in-docker)
+- Optional: Node.js, to run the [Postman collection](#postman-collection) with Newman
 
 ## Running the tests
 
@@ -273,6 +277,7 @@ kakum-lodge-api-tests/
 │   └── scripts/retry.sh                      Retries a pipeline step that downloads from Maven Central
 ├── Dockerfile                                Runs the suite in a container
 ├── .dockerignore                             Keeps the image to pom.xml and src/
+├── .gitattributes                            Keeps shell scripts on Linux line endings
 ├── README.md                                 This file: how to run the suite, and the test notes
 ├── docs/TEST-STRATEGY.md                     The API test strategy note
 ├── postman/                                  Collection for exploring and sanity-checking the API
@@ -454,16 +459,18 @@ purpose, the run was checked to fail on exactly the expected tests, and the chan
 
 ### Evidence that reruns are safe
 
-The whole suite was run twice in a row against the same running server, with no restart:
+The whole suite (`mvn verify`, including the Allure report) was run twice in a row against the
+same running server, with no restart:
 
 | | Run 1 | Run 2 |
 | --- | --- | --- |
-| Result | 135 passed | 135 passed |
-| Time | 16 s | 19 s |
+| Result | 139 passed | 139 passed |
+| Time | 52 s | 50 s |
 | Server afterwards | 3 cabins, 2 bookings (as before) | 3 cabins, 2 bookings (as before) |
 
-It also passes against a freshly restarted API. The concurrency tests passed on three runs in a
-row.
+It also passes against a freshly restarted API: in the pipeline, every run starts a new API built
+from the API repository, and the suite passes there too, in Docker. The concurrency tests passed
+on three local runs in a row.
 
 ### What is not covered
 
