@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "BookingResponse (front desk) from the API's docs/openapi.yaml, with every field required. additionalProperties is false so that a price, or any other new field, appearing in the front desk's response is caught.",
+  "title": "BookingResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "cabinId", "checkIn", "checkOut", "guests", "guestName", "phone"],
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "cabinId": { "type": "integer", "minimum": 1 },
+    "checkIn": { "$ref": "definitions.json#/definitions/date" },
+    "checkOut": { "$ref": "definitions.json#/definitions/date" },
+    "guests": { "type": "integer", "minimum": 1 },
+    "guestName": { "type": "string", "minLength": 1 },
+    "phone": { "type": "string", "minLength": 1 }
+  }
+}

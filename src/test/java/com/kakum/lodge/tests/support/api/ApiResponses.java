@@ -14,19 +14,16 @@ public final class ApiResponses {
     }
 
     /**
-     * An error in the API's {@code ApiError} shape:
-     * {@code {timestamp, status, error, message, fields}}, with {@code status} matching the
-     * HTTP status. Tests add their own checks on {@code message} and {@code fields}.
+     * An error with the given HTTP status, whose body matches the {@code ApiError} schema
+     * ({@code {timestamp, status, error, message, fields}}) and whose {@code status} field
+     * matches the HTTP status. Tests add their own checks on {@code message} and {@code fields}.
      */
     public static ResponseSpecification apiError(int status) {
         return new ResponseSpecBuilder()
                 .expectStatusCode(status)
                 .expectContentType(ContentType.JSON)
+                .expectBody(Schemas.apiError())
                 .expectBody("status", equalTo(status))
-                .expectBody("timestamp", notNullValue())
-                .expectBody("error", notNullValue())
-                .expectBody("message", notNullValue())
-                .expectBody("fields", notNullValue())
                 .build();
     }
 

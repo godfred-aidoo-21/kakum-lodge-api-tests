@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "CabinResponse from the API's docs/openapi.yaml, with every field required.",
+  "title": "CabinResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "sleeps", "nightlyRate"],
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "sleeps": { "type": "integer", "minimum": 1 },
+    "nightlyRate": { "type": "number", "minimum": 0 }
+  }
+}

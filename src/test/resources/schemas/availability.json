@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "AvailabilityResponse from the API's docs/openapi.yaml, with every field required. quote is null when the cabin is not available.",
+  "title": "AvailabilityResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cabinId", "from", "to", "available", "bookedRanges", "quote"],
+  "properties": {
+    "cabinId": { "type": "integer", "minimum": 1 },
+    "from": { "$ref": "definitions.json#/definitions/date" },
+    "to": { "$ref": "definitions.json#/definitions/date" },
+    "available": { "type": "boolean" },
+    "bookedRanges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["checkIn", "checkOut"],
+        "properties": {
+          "checkIn": { "$ref": "definitions.json#/definitions/date" },
+          "checkOut": { "$ref": "definitions.json#/definitions/date" }
+        }
+      }
+    },
+    "quote": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "definitions.json#/definitions/price" }
+      ]
+    }
+  }
+}
