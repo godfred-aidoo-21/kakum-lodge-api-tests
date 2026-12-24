@@ -7,6 +7,7 @@ import com.kakum.lodge.tests.support.tags.Regression;
 import com.kakum.lodge.tests.support.tags.Smoke;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
+import io.restassured.http.Method;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
@@ -373,9 +375,85 @@ class FrontDeskBookingRegressionTest extends BaseApiTest {
                 .body("message", containsStringIgnoringCase("check-out"));
         }
 
+        @ParameterizedTest(name = "PUT with {0} → 400 naming {2}, and the booking is unchanged")
+        @MethodSource("invalidFields")
+        void updateIsRejectedNamingTheField(String description, UnaryOperator<BookingRequestBuilder> change,
+                                            String field) {
+            long bookingId = fixtures.givenFrontDeskBooking(aFrontDeskBooking(cabinId).stay(STAY).guests(2));
+
+            given()
+                .spec(LODGE_API)
+                .body(change.apply(aFrontDeskBooking(cabinId).stay(STAY)).build())
+            .when()
+                .put(BOOKING, bookingId)
+            .then()
+                .spec(fieldError(field));
+
+            assertBookingUnchanged(bookingId);
+        }
+
+        @Test
+        @DisplayName("PUT with check-out not after check-in → 400, and the booking is unchanged")
+        void updateWithCheckOutNotAfterCheckIn() {
+            long bookingId = fixtures.givenFrontDeskBooking(aFrontDeskBooking(cabinId).stay(STAY).guests(2));
+
+            given()
+                .spec(LODGE_API)
+                .body(aFrontDeskBooking(cabinId).stay(Stay.startingIn(30, 0)).build())
+            .when()
+                .put(BOOKING, bookingId)
+            .then()
+                .spec(apiError(400))
+                .body("message", containsStringIgnoringCase("check-out"));
+
+            assertBookingUnchanged(bookingId);
+        }
+
+        /** The booking still has the stay and guests it was created with. */
+        private void assertBookingUnchanged(long bookingId) {
+            given()
+                .spec(LODGE_API)
+            .when()
+                .get(BOOKING, bookingId)
+            .then()
+                .spec(ok(frontDeskBooking()))
+                .body("checkIn", equalTo(STAY.checkIn().toString()))
+                .body("checkOut", equalTo(STAY.checkOut().toString()))
+                .body("guests", equalTo(2));
+        }
+
         private static Arguments invalid(String description, UnaryOperator<BookingRequestBuilder> change,
                                          String field) {
             return arguments(description, change, field);
+        }
+    }
+
+    @Nested
+    @DisplayName("an id that is not a number → 400 naming it")
+    class NonNumericId {
+
+        @ParameterizedTest(name = "{0} /api/bookings/abc → 400 naming id")
+        @EnumSource(value = Method.class, names = {"GET", "PUT", "DELETE"})
+        void bookingIdIsRejected(Method method) {
+            given()
+                .spec(LODGE_API)
+                .body(aFrontDeskBooking(cabinId).stay(STAY).build())
+            .when()
+                .request(method, BOOKING, "abc")
+            .then()
+                .spec(fieldError("id"));
+        }
+
+        @Test
+        @DisplayName("GET /api/bookings?cabinId=abc → 400 naming cabinId")
+        void cabinIdFilterIsRejected() {
+            given()
+                .spec(LODGE_API)
+                .queryParam("cabinId", "abc")
+            .when()
+                .get(BOOKINGS)
+            .then()
+                .spec(fieldError("cabinId"));
         }
     }
 }

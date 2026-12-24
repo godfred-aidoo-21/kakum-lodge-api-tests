@@ -17,7 +17,7 @@ code or data store, so every check is made through HTTP requests and responses.
 the tools, and exactly which tests prove that a retried booking is never duplicated and that an
 overlapping booking is refused.
 
-**139 tests, all passing** against the running API: 129 API tests over real HTTP, plus 10 unit
+**154 tests, all passing** against the running API: 144 API tests over real HTTP, plus 10 unit
 tests for the suite's own helpers (dates and contract schemas).
 
 ## Contents
@@ -416,13 +416,13 @@ and JSON. It complements the API's own tests rather than repeating them:
 | `booking/IdempotencyTest` | 11 | Same request with the same key replays the original (same id, `Location` and body, `Idempotent-Replayed: true`), leaving exactly one booking; field order and spacing do not matter; same key with different content; retry after a 409 or 400 is judged fresh; same body with a new key is a new attempt | 201, 422, 409, 400 |
 | `booking/ConcurrencyOverHttpTest` | 2 | 10 simultaneous identical requests create one booking; 10 simultaneous guests for the same dates get one 201 and nine 409s | 201, 409 |
 | `booking/BookingHistoryTest` | 11 | CREATED, UPDATED and CANCELLED, oldest first, with source; snapshot per version; agreed price kept on a guests-only change; history survives cancellation; replays add no event; front-desk creates recorded; unknown and non-numeric ids | 200, 404, 400 |
-| `booking/AvailabilityTest` | 16 | Free cabin with quote; quote equals the price a booking then gets; booked ranges sorted, partial overlap, touching window, cancelled booking; no guest names or phone numbers exposed; `Cache-Control: no-store`; every invalid window | 200, 400 |
-| `regression/FrontDeskCabinRegressionTest` | 15 | Cabin list, read, create, update, delete as before; unknown cabin; invalid cabins, including several fields at once; a rejected update changes nothing | 200, 201, 204, 400, 404 |
-| `regression/FrontDeskBookingRegressionTest` | 20 | Booking list (all and per cabin), read, create, update, cancel as before; still no key needed, no overlap check, past dates allowed; unknown cabin or cancelled booking; invalid bookings | 200, 201, 204, 400, 404 |
+| `booking/AvailabilityTest` | 17 | Free cabin with quote; quote equals the price a booking then gets; booked ranges sorted, partial overlap, touching window, cancelled booking; no guest names or phone numbers exposed; `Cache-Control: no-store`; every invalid window; a non-numeric cabin id | 200, 400 |
+| `regression/FrontDeskCabinRegressionTest` | 18 | Cabin list, read, create, update, delete as before; unknown cabin; invalid cabins, including several fields at once; a rejected update changes nothing; a non-numeric id on GET, PUT and DELETE | 200, 201, 204, 400, 404 |
+| `regression/FrontDeskBookingRegressionTest` | 31 | Booking list (all and per cabin), read, create, update, cancel as before; still no key needed, no overlap check, past dates allowed; unknown cabin or cancelled booking; invalid bookings on POST and PUT, a rejected update changing nothing; a non-numeric id on GET, PUT and DELETE and in `?cabinId=` | 200, 201, 204, 400, 404 |
 | `support/StayTest` | 6 | The suite's own date arithmetic (unit tests, no API) | |
 | `support/api/SchemasTest` | 4 | The contract schemas accept new fields at any level, but reject a missing field or a wrong type or format (unit tests, no API) | |
 
-Tags: `smoke` (9 tests, one per feature), `regression` (35), `concurrency` (2). See
+Tags: `smoke` (9 tests, one per feature), `regression` (49), `concurrency` (2). See
 [Running part of the suite](#running-part-of-the-suite).
 
 ### Boundaries tested from both sides

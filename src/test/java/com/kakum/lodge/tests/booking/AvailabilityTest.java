@@ -282,6 +282,21 @@ class AvailabilityTest extends BaseApiTest {
         }
 
         @Test
+        @DisplayName("a cabin id that is not a number → 400 naming cabinId")
+        void cabinIdNotANumber() {
+            Stay window = Stay.startingIn(30, 3);
+
+            given()
+                .spec(LODGE_API)
+                .queryParam("from", window.checkIn().toString())
+                .queryParam("to", window.checkOut().toString())
+            .when()
+                .get(CABIN_AVAILABILITY, "abc")
+            .then()
+                .spec(fieldError("cabinId"));
+        }
+
+        @Test
         @DisplayName("a window of exactly the maximum nights is accepted → 200")
         void maximumWindowIsAccepted() {
             Stay window = Stay.startingIn(30, MAX_NIGHTS);

@@ -6,12 +6,14 @@ import com.kakum.lodge.tests.support.tags.Regression;
 import com.kakum.lodge.tests.support.tags.Smoke;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
+import io.restassured.http.Method;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.math.BigDecimal;
@@ -276,6 +278,23 @@ class FrontDeskCabinRegressionTest extends BaseApiTest {
         private static Arguments invalid(String description, UnaryOperator<CabinRequestBuilder> change,
                                          String field) {
             return arguments(description, change, field);
+        }
+    }
+
+    @Nested
+    @DisplayName("a cabin id that is not a number → 400 naming id")
+    class NonNumericId {
+
+        @ParameterizedTest(name = "{0} /api/cabins/abc")
+        @EnumSource(value = Method.class, names = {"GET", "PUT", "DELETE"})
+        void isRejected(Method method) {
+            given()
+                .spec(LODGE_API)
+                .body(aCabin().build())
+            .when()
+                .request(method, CABIN, "abc")
+            .then()
+                .spec(fieldError("id"));
         }
     }
 }
