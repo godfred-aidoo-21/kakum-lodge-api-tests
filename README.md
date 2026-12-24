@@ -18,6 +18,7 @@ tests for the suite's own helpers (dates and contract schemas).
 
 - [Prerequisites](#prerequisites)
 - [Running the tests](#running-the-tests)
+- [Running in Docker](#running-in-docker)
 - [The Allure report](#the-allure-report)
 - [Postman collection](#postman-collection)
 - [Project structure](#project-structure)
@@ -112,6 +113,45 @@ is allowed to fail:
 | `post-integration-test` | Allure | The Allure report is generated, **whether the tests passed or failed** |
 | `verify` | Failsafe | The build **fails** if any API test failed |
 
+## Running in Docker
+
+The `Dockerfile` packages the suite with its own JDK 21 and Maven, so it runs the same way on any
+machine and in the pipeline. The API still runs separately and must be reachable from the
+container.
+
+```bash
+docker build -t kakum-lodge-api-tests .
+
+docker run --rm \
+  -e API_BASE_URL=http://host.docker.internal:8080 \
+  -v "$PWD/results:/results" \
+  kakum-lodge-api-tests
+```
+
+- **`API_BASE_URL`** is where the container finds the API. `host.docker.internal` is your own
+  machine as seen from inside the container (Docker Desktop on Windows and macOS). On Linux, add
+  `--network host` and use `http://localhost:8080`.
+- **`/results`** receives everything the run produces. With the mount above, it appears in
+  `./results` on your machine:
+
+  | Folder | Contents |
+  | --- | --- |
+  | `results/allure-report/index.html` | The Allure report |
+  | `results/allure-results/` | Raw Allure results |
+  | `results/failsafe-reports/`, `results/surefire-reports/` | JUnit XML results |
+
+- **The exit code is the result:** `0` if every test passed, non-zero if any failed.
+- **Extra Maven arguments are passed through**, for example
+  `docker run --rm ... kakum-lodge-api-tests -Dgroups=smoke`.
+
+How the image is built:
+
+- Based on the pinned `maven:3.10.3-eclipse-temurin-21` image.
+- Dependencies are downloaded in their own layer, which is rebuilt only when `pom.xml` changes.
+- The tests are compiled during the build, so a broken test fails the build rather than the run.
+- The Allure report tool is downloaded during the build, so a run doesn't have to.
+- The suite runs as an ordinary user, not root.
+
 ## The Allure report
 
 Every `mvn verify` writes a report to **`target/allure-report/index.html`**. It is a single,
@@ -177,6 +217,8 @@ was found.
 ```
 kakum-lodge-api-tests/
 ├── pom.xml                                   Pinned dependencies; Surefire, Failsafe and Allure; the test settings
+├── Dockerfile                                Runs the suite in a container
+├── .dockerignore                             Keeps the image to pom.xml and src/
 ├── README.md                                 This file: how to run the suite, and the test notes
 ├── postman/                                  Collection for exploring and sanity-checking the API
 │   ├── kakum-lodge-api.postman_collection.json

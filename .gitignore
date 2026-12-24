@@ -30,3 +30,6 @@ Thumbs.db
 
 ### Allure report tool, downloaded by the allure-maven plugin ###
 .allure/
+
+### Results written by the Docker image (docker run -v "$PWD/results:/results") ###
+results/

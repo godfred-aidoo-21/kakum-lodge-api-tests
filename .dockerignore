@@ -1,0 +1,12 @@
+# Only pom.xml and src/ are needed to build the test image.
+.git
+.github
+.idea
+*.iml
+.allure
+target
+results
+postman
+README.md
+Dockerfile
+.dockerignore

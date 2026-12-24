@@ -42,7 +42,10 @@
         <!-- The Allure report itself: the Java-based 2.x report, so no Node.js is needed -->
         <allure-report.version>2.46.2</allure-report.version>
 
-        <allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
+        <!-- Where results and reports are written; the Docker image sets it to /results -->
+        <results.directory>${project.build.directory}</results.directory>
+        <allure.results.directory>${results.directory}/allure-results</allure.results.directory>
+        <allure.report.directory>${results.directory}/allure-report</allure.report.directory>
         <!-- Records every call through Allure's annotations, such as @Step and @Attachment -->
         <aspectj.agent>-javaagent:${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar</aspectj.agent>
     </properties>
@@ -143,6 +146,7 @@
                     <includes>
                         <include>com/kakum/lodge/tests/support/**/*Test.java</include>
                     </includes>
+                    <reportsDirectory>${results.directory}/surefire-reports</reportsDirectory>
                     <argLine>${aspectj.agent}</argLine>
                     <systemPropertyVariables>
                         <allure.results.directory>${allure.results.directory}</allure.results.directory>
@@ -167,6 +171,7 @@
                         <include>com/kakum/lodge/tests/booking/**/*Test.java</include>
                         <include>com/kakum/lodge/tests/regression/**/*Test.java</include>
                     </includes>
+                    <reportsDirectory>${results.directory}/failsafe-reports</reportsDirectory>
                     <argLine>${aspectj.agent}</argLine>
                     <systemPropertyVariables>
                         <api.baseUrl>${api.baseUrl}</api.baseUrl>
@@ -199,7 +204,7 @@
                 <configuration>
                     <reportVersion>${allure-report.version}</reportVersion>
                     <resultsDirectory>${allure.results.directory}</resultsDirectory>
-                    <reportDirectory>${project.build.directory}/allure-report</reportDirectory>
+                    <reportDirectory>${allure.report.directory}</reportDirectory>
                     <!-- One self-contained index.html that opens straight from disk -->
                     <singleFile>true</singleFile>
                 </configuration>
