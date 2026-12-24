@@ -49,11 +49,20 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          # Reuses downloaded dependencies between runs, so fewer requests reach Maven Central.
           cache: maven
-          cache-dependency-path: api/pom.xml
+          cache-dependency-path: |
+            api/pom.xml
+            pom.xml
 
+      - name: Show tool versions
+        run: |
+          java -version
+          mvn -v
+
+      # Retried because Maven Central sometimes rate-limits GitHub's runners (HTTP 429).
       - name: Build the API
-        run: mvn -B -q -f api/pom.xml package -DskipTests
+        run: bash .github/scripts/retry.sh 3 mvn -B --no-transfer-progress -f api/pom.xml package -DskipTests
 
       - name: Start the API
         run: |
@@ -73,8 +82,29 @@ jobs:
           echo "::error::The API did not start within 2 minutes. See the api-log artifact."
           exit 1
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4.4.1
+
+      # The image's layers, including its downloaded dependencies, are cached between runs.
       - name: Build the test image
-        run: docker build --tag kakum-lodge-api-tests .
+        id: build
+        continue-on-error: true
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          tags: kakum-lodge-api-tests
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # More tries if the first build failed, for example because Maven Central rate-limited it.
+      # Layers that already succeeded are reused from the same builder. A real error fails again.
+      - name: Build the test image (retry)
+        if: steps.build.outcome == 'failure'
+        run: |
+          echo "::warning::The first image build failed; retrying in 60s (Maven Central may be rate-limiting)."
+          sleep 60
+          bash .github/scripts/retry.sh 2 docker buildx build --load --tag kakum-lodge-api-tests .
 
       - name: Run the tests
         run: |

@@ -184,8 +184,19 @@ How the image is built:
 6. Writes a short summary on the run's page (passed, failed, broken, skipped, total), so the
    result can be seen at a glance without reading a log.
 
+**Resilient to download hiccups.** Maven Central sometimes answers GitHub's shared runners with
+`429 Too Many Requests`, which would fail a run for reasons that have nothing to do with the
+API. So:
+
+- Maven dependencies (for both the API and this suite) and the test image's layers are cached
+  between runs, so most runs download very little.
+- The two steps that download from Maven Central, building the API and building the test image,
+  are retried with a growing pause (`.github/scripts/retry.sh`), with a warning in the log. A
+  real build error fails every attempt, so it still fails the run.
+
 Actions are pinned to exact versions (`actions/checkout@v7.0.1`, `actions/setup-java@v6.3.0`,
-`actions/upload-artifact@v7.0.2`), the job has read-only permissions, and a newer push to the
+`actions/upload-artifact@v7.0.2`, `docker/setup-buildx-action@v4.4.1`,
+`docker/build-push-action@v7.4.0`), the job has read-only permissions, and a newer push to the
 same branch cancels a run still in progress.
 
 ## The Allure report
@@ -253,7 +264,9 @@ was found.
 ```
 kakum-lodge-api-tests/
 ├── pom.xml                                   Pinned dependencies; Surefire, Failsafe and Allure; the test settings
-├── .github/workflows/api-tests.yml           The pipeline: runs the suite on every push and publishes the report
+├── .github/
+│   ├── workflows/api-tests.yml               The pipeline: runs the suite on every push and publishes the report
+│   └── scripts/retry.sh                      Retries a pipeline step that downloads from Maven Central
 ├── Dockerfile                                Runs the suite in a container
 ├── .dockerignore                             Keeps the image to pom.xml and src/
 ├── README.md                                 This file: how to run the suite, and the test notes
