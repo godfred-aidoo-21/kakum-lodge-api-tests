@@ -3,6 +3,7 @@ package com.kakum.lodge.tests.booking;
 import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
 import com.kakum.lodge.tests.support.request.BookingRequestBuilder;
+import com.kakum.lodge.tests.support.tags.Smoke;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -95,6 +96,7 @@ class CabinBookingValidationTest extends BaseApiTest {
 
         @Test
         @DisplayName("missing → 400 naming Idempotency-Key")
+        @Smoke
         void missing() {
             long cabinId = fixtures.givenCabin();
 

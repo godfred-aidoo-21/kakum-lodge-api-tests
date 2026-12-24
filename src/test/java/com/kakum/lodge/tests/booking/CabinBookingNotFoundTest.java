@@ -2,6 +2,7 @@ package com.kakum.lodge.tests.booking;
 
 import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
+import com.kakum.lodge.tests.support.tags.Smoke;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +20,7 @@ class CabinBookingNotFoundTest extends BaseApiTest {
 
     @Test
     @DisplayName("booking an unknown cabin → 404 naming the cabin")
+    @Smoke
     void bookingUnknownCabin() {
         long unknownCabinId = fixtures.givenUnknownCabinId();
 

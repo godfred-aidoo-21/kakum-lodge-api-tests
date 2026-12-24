@@ -2,6 +2,7 @@ package com.kakum.lodge.tests.booking;
 
 import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
+import com.kakum.lodge.tests.support.tags.Smoke;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -80,6 +81,7 @@ class CabinBookingConflictTest extends BaseApiTest {
 
         @Test
         @DisplayName("a refused booking is not created: only the existing booking remains")
+        @Smoke
         void refusedBookingCreatesNothing() {
             given()
                 .spec(LODGE_API)

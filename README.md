@@ -37,6 +37,16 @@ To test an API running somewhere else, pass its base URL:
 mvn test -Dapi.baseUrl=http://localhost:9090
 ```
 
+### Running part of the suite
+
+| Command | Runs |
+| --- | --- |
+| `mvn test -Dgroups=smoke` | One key test per feature: a quick check that the API basically works |
+| `mvn test -Dgroups=regression` | Only the front desk's existing cabin and booking endpoints |
+| `mvn test -Dgroups=concurrency` | Only the simultaneous-request tests |
+| `mvn test -DexcludedGroups=concurrency` | Everything except the slower simultaneous-request tests |
+| `mvn test -Dtest=IdempotencyTest` | One test class |
+
 The API keeps its data in memory. The tests create their own cabins and bookings with dates
 relative to today, so they can be run repeatedly against the same running server without a
 restart.

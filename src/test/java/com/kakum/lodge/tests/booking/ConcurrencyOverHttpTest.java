@@ -3,6 +3,7 @@ package com.kakum.lodge.tests.booking;
 import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Concurrently;
 import com.kakum.lodge.tests.support.Stay;
+import com.kakum.lodge.tests.support.tags.Concurrency;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -27,6 +28,7 @@ import static org.hamcrest.Matchers.*;
  * <p>The API's own concurrency tests call its service directly; these send real requests at the
  * same moment, so they also cover the web layer, the JSON handling and the server's threads.
  */
+@Concurrency
 @DisplayName("Book a cabin: simultaneous requests over HTTP")
 class ConcurrencyOverHttpTest extends BaseApiTest {
 

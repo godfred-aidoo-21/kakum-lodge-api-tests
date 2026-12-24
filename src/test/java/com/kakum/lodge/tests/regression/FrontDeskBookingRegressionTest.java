@@ -4,6 +4,8 @@ import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
 import com.kakum.lodge.tests.support.api.Schemas;
 import com.kakum.lodge.tests.support.request.BookingRequestBuilder;
+import com.kakum.lodge.tests.support.tags.Regression;
+import com.kakum.lodge.tests.support.tags.Smoke;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -35,6 +37,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
  * <p>The lodge's own bookings are never changed: every booking these tests read, update or
  * cancel is one they created, in a cabin they created.
  */
+@Regression
 @DisplayName("Front desk (unchanged): bookings")
 class FrontDeskBookingRegressionTest extends BaseApiTest {
 
@@ -118,6 +121,7 @@ class FrontDeskBookingRegressionTest extends BaseApiTest {
 
         @Test
         @DisplayName("POST /api/bookings → 201 with the booking, no price, and a Location that resolves to it")
+        @Smoke
         void createsBooking() {
             Response created =
                     given()

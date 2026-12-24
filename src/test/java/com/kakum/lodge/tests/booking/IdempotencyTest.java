@@ -3,6 +3,7 @@ package com.kakum.lodge.tests.booking;
 import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
 import com.kakum.lodge.tests.support.request.BookingRequestBuilder;
+import com.kakum.lodge.tests.support.tags.Smoke;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -54,6 +55,7 @@ class IdempotencyTest extends BaseApiTest {
 
         @Test
         @DisplayName("returns the original booking, marked as a replay, and only one booking exists")
+        @Smoke
         void replayReturnsOriginalBooking() {
             Map<String, Object> booking = aGuestBooking().stay(STAY).build();
 

@@ -3,6 +3,7 @@ package com.kakum.lodge.tests.booking;
 import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
 import com.kakum.lodge.tests.support.api.Schemas;
+import com.kakum.lodge.tests.support.tags.Smoke;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,7 @@ class CabinBookingCreateTest extends BaseApiTest {
 
     @Test
     @DisplayName("returns 201 with the booking, and a Location header pointing to it")
+    @Smoke
     void returnsCreatedWithLocation() {
         long cabinId = fixtures.givenCabin();
         Stay stay = Stay.startingIn(30, NIGHTS);

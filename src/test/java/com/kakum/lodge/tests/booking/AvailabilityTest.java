@@ -3,6 +3,7 @@ package com.kakum.lodge.tests.booking;
 import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
 import com.kakum.lodge.tests.support.api.Schemas;
+import com.kakum.lodge.tests.support.tags.Smoke;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -49,6 +50,7 @@ class AvailabilityTest extends BaseApiTest {
 
         @Test
         @DisplayName("is available, lists no bookings, and quotes every night at the cabin's rate")
+        @Smoke
         void isAvailableWithQuote() {
             Stay window = Stay.startingIn(30, 4);
 

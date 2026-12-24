@@ -3,6 +3,8 @@ package com.kakum.lodge.tests.regression;
 import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.api.Schemas;
 import com.kakum.lodge.tests.support.request.CabinRequestBuilder;
+import com.kakum.lodge.tests.support.tags.Regression;
+import com.kakum.lodge.tests.support.tags.Smoke;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -33,6 +35,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
  * <p>The lodge's own cabins are never changed: every cabin these tests read, update or delete
  * is one they created.
  */
+@Regression
 @DisplayName("Front desk (unchanged): cabins")
 class FrontDeskCabinRegressionTest extends BaseApiTest {
 
@@ -89,6 +92,7 @@ class FrontDeskCabinRegressionTest extends BaseApiTest {
 
         @Test
         @DisplayName("POST /api/cabins → 201 with the cabin and a Location that resolves to it")
+        @Smoke
         void createsCabin() {
             Response created =
                     given()

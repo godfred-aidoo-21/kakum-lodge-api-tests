@@ -3,6 +3,7 @@ package com.kakum.lodge.tests.booking;
 import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
 import com.kakum.lodge.tests.support.api.Schemas;
+import com.kakum.lodge.tests.support.tags.Smoke;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -132,6 +133,7 @@ class BookingHistoryTest extends BaseApiTest {
 
         @Test
         @DisplayName("records CREATED, UPDATED and CANCELLED, oldest first, with who made each change")
+        @Smoke
         void recordsEveryChangeInOrder() {
             Response history =
                     given()
