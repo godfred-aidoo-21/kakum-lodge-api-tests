@@ -17,12 +17,17 @@ import java.util.stream.Stream;
 import static com.kakum.lodge.tests.support.TestData.newIdempotencyKey;
 import static com.kakum.lodge.tests.support.api.ApiPaths.*;
 import static com.kakum.lodge.tests.support.api.ApiResponses.apiError;
+import static com.kakum.lodge.tests.support.api.ApiResponses.created;
+import static com.kakum.lodge.tests.support.api.ApiResponses.noContent;
+import static com.kakum.lodge.tests.support.api.ApiResponses.ok;
+import static com.kakum.lodge.tests.support.api.Schemas.frontDeskBookingList;
+import static com.kakum.lodge.tests.support.api.Schemas.guestBooking;
 import static com.kakum.lodge.tests.support.request.BookingRequestBuilder.aFrontDeskBooking;
 import static com.kakum.lodge.tests.support.request.BookingRequestBuilder.aGuestBooking;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.anEmptyMap;
-import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 @DisplayName("Book a cabin: overlapping dates are refused with 409")
@@ -98,7 +103,7 @@ class CabinBookingConflictTest extends BaseApiTest {
             .when()
                 .get(BOOKINGS)
             .then()
-                .statusCode(200)
+                .spec(ok(frontDeskBookingList()))
                 .body("id", contains((int) existingBookingId));
         }
 
@@ -110,7 +115,7 @@ class CabinBookingConflictTest extends BaseApiTest {
             .when()
                 .delete(BOOKING, existingBookingId)
             .then()
-                .statusCode(204);
+                .spec(noContent());
 
             given()
                 .spec(LODGE_API)
@@ -119,7 +124,7 @@ class CabinBookingConflictTest extends BaseApiTest {
             .when()
                 .post(CABIN_BOOKINGS, cabinId)
             .then()
-                .statusCode(201);
+                .spec(created(guestBooking()));
         }
 
         private static Arguments overlap(String description, UnaryOperator<Stay> fromExisting) {
@@ -177,7 +182,7 @@ class CabinBookingConflictTest extends BaseApiTest {
             .when()
                 .post(CABIN_BOOKINGS, cabinId)
             .then()
-                .statusCode(201);
+                .spec(created(guestBooking()));
         }
 
         @Test
@@ -192,7 +197,7 @@ class CabinBookingConflictTest extends BaseApiTest {
             .when()
                 .post(CABIN_BOOKINGS, otherCabinId)
             .then()
-                .statusCode(201);
+                .spec(created(guestBooking()));
         }
     }
 }

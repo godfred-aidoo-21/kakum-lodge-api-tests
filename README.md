@@ -101,7 +101,9 @@ kakum-lodge-api-tests/
     │   ├── definitions.json                  Shared parts: date, price
     │   ├── api-error.json                    Every 4xx response
     │   ├── cabin.json                        A cabin
+    │   ├── cabin-list.json                   The list of cabins
     │   ├── booking.json                      A front-desk booking
+    │   ├── booking-list.json                 The list of front-desk bookings
     │   ├── cabin-booking.json                A guest booking, with its price
     │   ├── availability.json                 An availability answer
     │   └── booking-history.json              A booking's history
@@ -126,7 +128,7 @@ kakum-lodge-api-tests/
         └── support/                          Helpers the tests share
             ├── api/
             │   ├── ApiPaths.java                 URL templates and header names
-            │   ├── ApiResponses.java             Reusable checks: apiError(status), fieldError(field)
+            │   ├── ApiResponses.java             Reusable checks: ok, created, noContent, apiError, fieldError
             │   ├── Schemas.java                  Matchers for the JSON schemas
             │   └── SchemasTest.java              Unit tests: schemas allow new fields, catch missing ones
             ├── fixtures/LodgeFixtures.java       Test setup (givenCabin, ...) and cleanup
@@ -198,6 +200,12 @@ and JSON. It complements the API's own tests rather than repeating them:
 - **Dates are relative to today** in the lodge's time zone (`api.lodgeTimeZone`), never hard-coded,
   so the suite does not start failing as the calendar moves on.
 - **Every idempotency key is a new UUID**, so a rerun never replays an earlier run's booking.
+- **Every response is checked against its contract, not just its status code.** One line,
+  such as `.spec(created(guestBooking()))`, `.spec(ok(frontDeskBookingList()))` or
+  `.spec(apiError(409))`, checks the status code, the JSON `Content-Type` header and the body
+  against its schema. `noContent()` checks a `204` has an empty body. Tests then add their own
+  checks on the values and on headers such as `Location`, `Idempotent-Replayed` and
+  `Cache-Control`.
 - **Side effects are checked, not only responses.** For example, "no duplicate" is proven by
   listing the cabin's bookings and finding exactly one.
 - **Contracts are checked with JSON schemas** derived from the API's `docs/openapi.yaml`. They

@@ -2,7 +2,6 @@ package com.kakum.lodge.tests.booking;
 
 import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
-import com.kakum.lodge.tests.support.api.Schemas;
 import com.kakum.lodge.tests.support.tags.Smoke;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,7 +18,13 @@ import java.util.Map;
 import static com.kakum.lodge.tests.support.TestData.newIdempotencyKey;
 import static com.kakum.lodge.tests.support.api.ApiPaths.*;
 import static com.kakum.lodge.tests.support.api.ApiResponses.apiError;
+import static com.kakum.lodge.tests.support.api.ApiResponses.created;
 import static com.kakum.lodge.tests.support.api.ApiResponses.fieldError;
+import static com.kakum.lodge.tests.support.api.ApiResponses.noContent;
+import static com.kakum.lodge.tests.support.api.ApiResponses.ok;
+import static com.kakum.lodge.tests.support.api.Schemas.bookingHistory;
+import static com.kakum.lodge.tests.support.api.Schemas.frontDeskBooking;
+import static com.kakum.lodge.tests.support.api.Schemas.guestBooking;
 import static com.kakum.lodge.tests.support.request.BookingRequestBuilder.aFrontDeskBooking;
 import static com.kakum.lodge.tests.support.request.BookingRequestBuilder.aGuestBooking;
 import static io.restassured.RestAssured.given;
@@ -49,7 +54,7 @@ class BookingHistoryTest extends BaseApiTest {
         @Test
         @DisplayName("has one CREATED event from the guest API, holding the booking exactly as created")
         void startsWithCreatedEvent() {
-            Response created =
+            Response createResponse =
                     given()
                         .spec(LODGE_API)
                         .header(IDEMPOTENCY_KEY_HEADER, newIdempotencyKey())
@@ -57,9 +62,9 @@ class BookingHistoryTest extends BaseApiTest {
                     .when()
                         .post(CABIN_BOOKINGS, cabinId)
                     .then()
-                        .statusCode(201)
+                        .spec(created(guestBooking()))
                         .extract().response();
-            int bookingId = created.path("id");
+            int bookingId = createResponse.path("id");
 
             Response history =
                     given()
@@ -67,14 +72,13 @@ class BookingHistoryTest extends BaseApiTest {
                     .when()
                         .get(BOOKING_HISTORY, bookingId)
                     .then()
-                        .statusCode(200)
-                        .body(Schemas.bookingHistory())
+                        .spec(ok(bookingHistory()))
                         .body("type", contains("CREATED"))
                         .body("source", contains("GUEST_API"))
                         .extract().response();
 
             Map<String, Object> snapshot = history.jsonPath().getMap("[0].booking");
-            assertThat(snapshot, equalTo(created.jsonPath().getMap("$")));
+            assertThat(snapshot, equalTo(createResponse.jsonPath().getMap("$")));
         }
 
         @Test
@@ -90,7 +94,7 @@ class BookingHistoryTest extends BaseApiTest {
             .when()
                 .post(CABIN_BOOKINGS, cabinId)
             .then()
-                .statusCode(201)
+                .spec(created(guestBooking()))
                 .header(REPLAYED_HEADER, equalTo("true"));
 
             given()
@@ -98,7 +102,7 @@ class BookingHistoryTest extends BaseApiTest {
             .when()
                 .get(BOOKING_HISTORY, bookingId)
             .then()
-                .statusCode(200)
+                .spec(ok(bookingHistory()))
                 .body("type", contains("CREATED"));
         }
     }
@@ -121,14 +125,14 @@ class BookingHistoryTest extends BaseApiTest {
             .when()
                 .put(BOOKING, bookingId)
             .then()
-                .statusCode(200);
+                .spec(ok(frontDeskBooking()));
 
             given()
                 .spec(LODGE_API)
             .when()
                 .delete(BOOKING, bookingId)
             .then()
-                .statusCode(204);
+                .spec(noContent());
         }
 
         @Test
@@ -141,8 +145,7 @@ class BookingHistoryTest extends BaseApiTest {
                     .when()
                         .get(BOOKING_HISTORY, bookingId)
                     .then()
-                        .statusCode(200)
-                        .body(Schemas.bookingHistory())
+                        .spec(ok(bookingHistory()))
                         .body("type", contains("CREATED", "UPDATED", "CANCELLED"))
                         .body("source", contains("GUEST_API", "FRONT_DESK", "FRONT_DESK"))
                         .body("booking.id", everyItem(equalTo((int) bookingId)))
@@ -166,7 +169,7 @@ class BookingHistoryTest extends BaseApiTest {
             .when()
                 .get(BOOKING_HISTORY, bookingId)
             .then()
-                .statusCode(200)
+                .spec(ok(bookingHistory()))
                 .body("booking.guests", contains(2, UPDATED_GUESTS, UPDATED_GUESTS));
         }
 
@@ -179,7 +182,7 @@ class BookingHistoryTest extends BaseApiTest {
                     .when()
                         .get(BOOKING_HISTORY, bookingId)
                     .then()
-                        .statusCode(200)
+                        .spec(ok(bookingHistory()))
                         .extract().response();
 
             Object agreedPrice = history.path("[0].booking.price");
@@ -202,7 +205,7 @@ class BookingHistoryTest extends BaseApiTest {
             .when()
                 .get(BOOKING_HISTORY, bookingId)
             .then()
-                .statusCode(200)
+                .spec(ok(bookingHistory()))
                 .body("type", hasItem("CANCELLED"));
         }
     }
@@ -221,8 +224,7 @@ class BookingHistoryTest extends BaseApiTest {
             .when()
                 .get(BOOKING_HISTORY, bookingId)
             .then()
-                .statusCode(200)
-                .body(Schemas.bookingHistory())
+                .spec(ok(bookingHistory()))
                 .body("type", contains("CREATED"))
                 .body("source", contains("FRONT_DESK"));
         }

@@ -2,7 +2,6 @@ package com.kakum.lodge.tests.regression;
 
 import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
-import com.kakum.lodge.tests.support.api.Schemas;
 import com.kakum.lodge.tests.support.request.BookingRequestBuilder;
 import com.kakum.lodge.tests.support.tags.Regression;
 import com.kakum.lodge.tests.support.tags.Smoke;
@@ -23,7 +22,12 @@ import static com.kakum.lodge.tests.support.TestData.newIdempotencyKey;
 import static com.kakum.lodge.tests.support.api.ApiPaths.BOOKING;
 import static com.kakum.lodge.tests.support.api.ApiPaths.BOOKINGS;
 import static com.kakum.lodge.tests.support.api.ApiResponses.apiError;
+import static com.kakum.lodge.tests.support.api.ApiResponses.created;
 import static com.kakum.lodge.tests.support.api.ApiResponses.fieldError;
+import static com.kakum.lodge.tests.support.api.ApiResponses.noContent;
+import static com.kakum.lodge.tests.support.api.ApiResponses.ok;
+import static com.kakum.lodge.tests.support.api.Schemas.frontDeskBooking;
+import static com.kakum.lodge.tests.support.api.Schemas.frontDeskBookingList;
 import static com.kakum.lodge.tests.support.request.BookingRequestBuilder.*;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -65,8 +69,7 @@ class FrontDeskBookingRegressionTest extends BaseApiTest {
                     .when()
                         .get(BOOKINGS)
                     .then()
-                        .statusCode(200)
-                        .contentType(containsString("json"))
+                        .spec(ok(frontDeskBookingList()))
                         .body("id", hasItem((int) bookingId))
                         .extract().response();
 
@@ -87,7 +90,7 @@ class FrontDeskBookingRegressionTest extends BaseApiTest {
             .when()
                 .get(BOOKINGS)
             .then()
-                .statusCode(200)
+                .spec(ok(frontDeskBookingList()))
                 .body("id", contains((int) bookingId))
                 .body("cabinId", everyItem(equalTo((int) cabinId)));
         }
@@ -103,8 +106,7 @@ class FrontDeskBookingRegressionTest extends BaseApiTest {
             .when()
                 .get(BOOKING, bookingId)
             .then()
-                .statusCode(200)
-                .body(Schemas.frontDeskBooking())
+                .spec(ok(frontDeskBooking()))
                 .body("id", equalTo((int) bookingId))
                 .body("cabinId", equalTo((int) cabinId))
                 .body("checkIn", equalTo(STAY.checkIn().toString()))
@@ -123,28 +125,27 @@ class FrontDeskBookingRegressionTest extends BaseApiTest {
         @DisplayName("POST /api/bookings → 201 with the booking, and a Location that resolves to it")
         @Smoke
         void createsBooking() {
-            Response created =
+            Response createResponse =
                     given()
                         .spec(LODGE_API)
                         .body(aFrontDeskBooking(cabinId).stay(STAY).build())
                     .when()
                         .post(BOOKINGS)
                     .then()
-                        .statusCode(201)
-                        .body(Schemas.frontDeskBooking())
+                        .spec(created(frontDeskBooking()))
                         .body("cabinId", equalTo((int) cabinId))
                         .body("checkIn", equalTo(STAY.checkIn().toString()))
                         .body("checkOut", equalTo(STAY.checkOut().toString()))
                         .extract().response();
-            long bookingId = created.jsonPath().getLong("id");
+            long bookingId = createResponse.jsonPath().getLong("id");
 
-            assertThat(created.header("Location"), endsWith(BOOKINGS + "/" + bookingId));
+            assertThat(createResponse.header("Location"), endsWith(BOOKINGS + "/" + bookingId));
             given()
                 .spec(LODGE_API)
             .when()
-                .get(created.header("Location"))
+                .get(createResponse.header("Location"))
             .then()
-                .statusCode(200)
+                .spec(ok(frontDeskBooking()))
                 .body("id", equalTo((int) bookingId));
         }
 
@@ -160,8 +161,7 @@ class FrontDeskBookingRegressionTest extends BaseApiTest {
             .when()
                 .put(BOOKING, bookingId)
             .then()
-                .statusCode(200)
-                .body(Schemas.frontDeskBooking())
+                .spec(ok(frontDeskBooking()))
                 .body("id", equalTo((int) bookingId))
                 .body("guests", equalTo(4));
 
@@ -170,7 +170,7 @@ class FrontDeskBookingRegressionTest extends BaseApiTest {
             .when()
                 .get(BOOKING, bookingId)
             .then()
-                .statusCode(200)
+                .spec(ok(frontDeskBooking()))
                 .body("checkIn", equalTo(newStay.checkIn().toString()))
                 .body("guests", equalTo(4));
         }
@@ -185,7 +185,7 @@ class FrontDeskBookingRegressionTest extends BaseApiTest {
             .when()
                 .delete(BOOKING, bookingId)
             .then()
-                .statusCode(204);
+                .spec(noContent());
 
             given()
                 .spec(LODGE_API)
@@ -209,7 +209,7 @@ class FrontDeskBookingRegressionTest extends BaseApiTest {
             .when()
                 .post(BOOKINGS)
             .then()
-                .statusCode(201);
+                .spec(created(frontDeskBooking()));
         }
 
         @Test
@@ -223,7 +223,7 @@ class FrontDeskBookingRegressionTest extends BaseApiTest {
             .when()
                 .post(BOOKINGS)
             .then()
-                .statusCode(201);
+                .spec(created(frontDeskBooking()));
         }
 
         @Test
@@ -235,7 +235,7 @@ class FrontDeskBookingRegressionTest extends BaseApiTest {
             .when()
                 .post(BOOKINGS)
             .then()
-                .statusCode(201);
+                .spec(created(frontDeskBooking()));
         }
     }
 
@@ -273,7 +273,7 @@ class FrontDeskBookingRegressionTest extends BaseApiTest {
             .when()
                 .get(BOOKING, bookingId)
             .then()
-                .statusCode(200)
+                .spec(ok(frontDeskBooking()))
                 .body("cabinId", equalTo((int) cabinId));
         }
 
@@ -286,7 +286,7 @@ class FrontDeskBookingRegressionTest extends BaseApiTest {
             .when()
                 .delete(BOOKING, bookingId)
             .then()
-                .statusCode(204);
+                .spec(noContent());
 
             given()
                 .spec(LODGE_API)

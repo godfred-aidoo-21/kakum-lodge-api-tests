@@ -23,13 +23,17 @@ import static com.kakum.lodge.tests.support.api.ApiPaths.BOOKINGS;
 import static com.kakum.lodge.tests.support.api.ApiPaths.CABIN_BOOKINGS;
 import static com.kakum.lodge.tests.support.api.ApiPaths.IDEMPOTENCY_KEY_HEADER;
 import static com.kakum.lodge.tests.support.api.ApiResponses.apiError;
+import static com.kakum.lodge.tests.support.api.ApiResponses.created;
 import static com.kakum.lodge.tests.support.api.ApiResponses.fieldError;
+import static com.kakum.lodge.tests.support.api.ApiResponses.ok;
+import static com.kakum.lodge.tests.support.api.Schemas.frontDeskBookingList;
+import static com.kakum.lodge.tests.support.api.Schemas.guestBooking;
 import static com.kakum.lodge.tests.support.request.BookingRequestBuilder.*;
 import static com.kakum.lodge.tests.support.request.CabinRequestBuilder.DEFAULT_SLEEPS;
 import static com.kakum.lodge.tests.support.request.CabinRequestBuilder.aCabin;
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.anEmptyMap;
 import static org.hamcrest.Matchers.aMapWithSize;
+import static org.hamcrest.Matchers.anEmptyMap;
 import static org.hamcrest.Matchers.empty;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
@@ -225,7 +229,7 @@ class CabinBookingValidationTest extends BaseApiTest {
             .when()
                 .get(BOOKINGS)
             .then()
-                .statusCode(200)
+                .spec(ok(frontDeskBookingList()))
                 .body("$", empty());
         }
     }
@@ -261,7 +265,7 @@ class CabinBookingValidationTest extends BaseApiTest {
             .when()
                 .post(CABIN_BOOKINGS, cabinId)
             .then()
-                .statusCode(201);
+                .spec(created(guestBooking()));
         }
     }
 }

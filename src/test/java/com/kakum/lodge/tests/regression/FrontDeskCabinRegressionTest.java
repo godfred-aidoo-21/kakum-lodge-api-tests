@@ -1,7 +1,6 @@
 package com.kakum.lodge.tests.regression;
 
 import com.kakum.lodge.tests.config.BaseApiTest;
-import com.kakum.lodge.tests.support.api.Schemas;
 import com.kakum.lodge.tests.support.request.CabinRequestBuilder;
 import com.kakum.lodge.tests.support.tags.Regression;
 import com.kakum.lodge.tests.support.tags.Smoke;
@@ -21,7 +20,12 @@ import java.util.stream.Stream;
 import static com.kakum.lodge.tests.support.api.ApiPaths.CABIN;
 import static com.kakum.lodge.tests.support.api.ApiPaths.CABINS;
 import static com.kakum.lodge.tests.support.api.ApiResponses.apiError;
+import static com.kakum.lodge.tests.support.api.ApiResponses.created;
 import static com.kakum.lodge.tests.support.api.ApiResponses.fieldError;
+import static com.kakum.lodge.tests.support.api.ApiResponses.noContent;
+import static com.kakum.lodge.tests.support.api.ApiResponses.ok;
+import static com.kakum.lodge.tests.support.api.Schemas.cabin;
+import static com.kakum.lodge.tests.support.api.Schemas.cabinList;
 import static com.kakum.lodge.tests.support.request.CabinRequestBuilder.*;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -58,8 +62,7 @@ class FrontDeskCabinRegressionTest extends BaseApiTest {
                     .when()
                         .get(CABINS)
                     .then()
-                        .statusCode(200)
-                        .contentType(containsString("json"))
+                        .spec(ok(cabinList()))
                         .body("id", hasItem((int) cabinId))
                         .extract().response();
 
@@ -77,8 +80,7 @@ class FrontDeskCabinRegressionTest extends BaseApiTest {
             .when()
                 .get(CABIN, cabinId)
             .then()
-                .statusCode(200)
-                .body(Schemas.cabin())
+                .spec(ok(cabin()))
                 .body("id", equalTo((int) cabinId))
                 .body("name", equalTo(CABIN_NAME))
                 .body("sleeps", equalTo(CABIN_SLEEPS))
@@ -94,29 +96,28 @@ class FrontDeskCabinRegressionTest extends BaseApiTest {
         @DisplayName("POST /api/cabins → 201 with the cabin and a Location that resolves to it")
         @Smoke
         void createsCabin() {
-            Response created =
+            Response createResponse =
                     given()
                         .spec(LODGE_API)
                         .body(aCabin().name(CABIN_NAME).sleeps(CABIN_SLEEPS).nightlyRate(CABIN_RATE).build())
                     .when()
                         .post(CABINS)
                     .then()
-                        .statusCode(201)
-                        .body(Schemas.cabin())
+                        .spec(created(cabin()))
                         .body("name", equalTo(CABIN_NAME))
                         .body("sleeps", equalTo(CABIN_SLEEPS))
                         .body("nightlyRate", comparesEqualTo(CABIN_RATE))
                         .extract().response();
-            long cabinId = created.jsonPath().getLong("id");
+            long cabinId = createResponse.jsonPath().getLong("id");
             fixtures.removeAfterTest(cabinId);
 
-            assertThat(created.header("Location"), endsWith(CABINS + "/" + cabinId));
+            assertThat(createResponse.header("Location"), endsWith(CABINS + "/" + cabinId));
             given()
                 .spec(LODGE_API)
             .when()
-                .get(created.header("Location"))
+                .get(createResponse.header("Location"))
             .then()
-                .statusCode(200)
+                .spec(ok(cabin()))
                 .body("id", equalTo((int) cabinId));
         }
 
@@ -131,8 +132,7 @@ class FrontDeskCabinRegressionTest extends BaseApiTest {
             .when()
                 .put(CABIN, cabinId)
             .then()
-                .statusCode(200)
-                .body(Schemas.cabin())
+                .spec(ok(cabin()))
                 .body("id", equalTo((int) cabinId))
                 .body("name", equalTo(CABIN_NAME));
 
@@ -141,7 +141,7 @@ class FrontDeskCabinRegressionTest extends BaseApiTest {
             .when()
                 .get(CABIN, cabinId)
             .then()
-                .statusCode(200)
+                .spec(ok(cabin()))
                 .body("name", equalTo(CABIN_NAME))
                 .body("sleeps", equalTo(CABIN_SLEEPS))
                 .body("nightlyRate", comparesEqualTo(CABIN_RATE));
@@ -157,7 +157,7 @@ class FrontDeskCabinRegressionTest extends BaseApiTest {
             .when()
                 .delete(CABIN, cabinId)
             .then()
-                .statusCode(204);
+                .spec(noContent());
 
             given()
                 .spec(LODGE_API)
@@ -265,7 +265,7 @@ class FrontDeskCabinRegressionTest extends BaseApiTest {
             .when()
                 .get(CABIN, cabinId)
             .then()
-                .statusCode(200)
+                .spec(ok(cabin()))
                 .body("name", equalTo(CABIN_NAME));
         }
 

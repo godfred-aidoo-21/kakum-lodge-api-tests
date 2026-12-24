@@ -35,9 +35,19 @@ public final class Schemas {
         return schema("cabin.json");
     }
 
+    /** A list of {@code CabinResponse}, from {@code GET /api/cabins}. */
+    public static JsonSchemaValidator cabinList() {
+        return schema("cabin-list.json");
+    }
+
     /** {@code BookingResponse}, the front desk's view of a booking. */
     public static JsonSchemaValidator frontDeskBooking() {
         return schema("booking.json");
+    }
+
+    /** A list of {@code BookingResponse}, from {@code GET /api/bookings}. */
+    public static JsonSchemaValidator frontDeskBookingList() {
+        return schema("booking-list.json");
     }
 
     /** {@code CabinBookingResponse}, a guest booking with its price. */

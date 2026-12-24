@@ -1,0 +1,7 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "GET /api/bookings: an array of BookingResponse (front desk), from the API's docs/openapi.yaml.",
+  "title": "BookingList",
+  "type": "array",
+  "items": { "$ref": "booking.json" }
+}

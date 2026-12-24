@@ -2,7 +2,6 @@ package com.kakum.lodge.tests.booking;
 
 import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
-import com.kakum.lodge.tests.support.api.Schemas;
 import com.kakum.lodge.tests.support.tags.Smoke;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.DisplayName;
@@ -14,6 +13,11 @@ import java.util.List;
 
 import static com.kakum.lodge.tests.support.TestData.newIdempotencyKey;
 import static com.kakum.lodge.tests.support.api.ApiPaths.*;
+import static com.kakum.lodge.tests.support.api.ApiResponses.created;
+import static com.kakum.lodge.tests.support.api.ApiResponses.ok;
+import static com.kakum.lodge.tests.support.api.Schemas.frontDeskBooking;
+import static com.kakum.lodge.tests.support.api.Schemas.frontDeskBookingList;
+import static com.kakum.lodge.tests.support.api.Schemas.guestBooking;
 import static com.kakum.lodge.tests.support.request.BookingRequestBuilder.aGuestBooking;
 import static com.kakum.lodge.tests.support.request.CabinRequestBuilder.aCabin;
 import static io.restassured.RestAssured.given;
@@ -41,10 +45,8 @@ class CabinBookingCreateTest extends BaseApiTest {
                 .when()
                     .post(CABIN_BOOKINGS, cabinId)
                 .then()
-                    .statusCode(201)
-                    .contentType(containsString("json"))
+                    .spec(created(guestBooking()))
                     .header(REPLAYED_HEADER, nullValue())
-                    .body(Schemas.guestBooking())
                     .body("cabinId", equalTo((int) cabinId))
                     .body("checkIn", equalTo(stay.checkIn().toString()))
                     .body("checkOut", equalTo(stay.checkOut().toString()))
@@ -71,7 +73,7 @@ class CabinBookingCreateTest extends BaseApiTest {
                 .when()
                     .post(CABIN_BOOKINGS, cabinId)
                 .then()
-                    .statusCode(201)
+                    .spec(created(guestBooking()))
                     .body("price.nights.date", equalTo(nightsOf(stay)))
                     .body("price.nights.rate", everyItem(comparesEqualTo(NIGHTLY_RATE)))
                     .body("price.total", comparesEqualTo(NIGHTLY_RATE.multiply(BigDecimal.valueOf(NIGHTS))))
@@ -88,7 +90,7 @@ class CabinBookingCreateTest extends BaseApiTest {
     void locationResolvesToBooking() {
         long cabinId = fixtures.givenCabin();
         Stay stay = Stay.startingIn(30, NIGHTS);
-        Response created =
+        Response createResponse =
                 given()
                     .spec(LODGE_API)
                     .header(IDEMPOTENCY_KEY_HEADER, newIdempotencyKey())
@@ -96,17 +98,16 @@ class CabinBookingCreateTest extends BaseApiTest {
                 .when()
                     .post(CABIN_BOOKINGS, cabinId)
                 .then()
-                    .statusCode(201)
+                    .spec(created(guestBooking()))
                     .extract().response();
 
         given()
             .spec(LODGE_API)
         .when()
-            .get(created.header("Location"))
+            .get(createResponse.header("Location"))
         .then()
-            .statusCode(200)
-            .body(Schemas.frontDeskBooking())
-            .body("id", equalTo(created.path("id")))
+            .spec(ok(frontDeskBooking()))
+            .body("id", equalTo(createResponse.path("id")))
             .body("cabinId", equalTo((int) cabinId))
             .body("checkIn", equalTo(stay.checkIn().toString()))
             .body("checkOut", equalTo(stay.checkOut().toString()));
@@ -124,7 +125,7 @@ class CabinBookingCreateTest extends BaseApiTest {
         .when()
             .get(BOOKINGS)
         .then()
-            .statusCode(200)
+            .spec(ok(frontDeskBookingList()))
             .body("id", hasItem((int) bookingId));
     }
 
@@ -142,7 +143,7 @@ class CabinBookingCreateTest extends BaseApiTest {
         .when()
             .post(CABIN_BOOKINGS, cabinId)
         .then()
-            .statusCode(201)
+            .spec(created(guestBooking()))
             .body("checkIn", equalTo(first.checkOut().toString()));
     }
 

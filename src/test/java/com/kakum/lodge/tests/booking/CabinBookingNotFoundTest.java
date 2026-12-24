@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import static com.kakum.lodge.tests.support.TestData.newIdempotencyKey;
 import static com.kakum.lodge.tests.support.api.ApiPaths.*;
 import static com.kakum.lodge.tests.support.api.ApiResponses.apiError;
+import static com.kakum.lodge.tests.support.api.ApiResponses.ok;
+import static com.kakum.lodge.tests.support.api.Schemas.frontDeskBookingList;
 import static com.kakum.lodge.tests.support.request.BookingRequestBuilder.aGuestBooking;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.anEmptyMap;
@@ -56,7 +58,7 @@ class CabinBookingNotFoundTest extends BaseApiTest {
         .when()
             .get(BOOKINGS)
         .then()
-            .statusCode(200)
+            .spec(ok(frontDeskBookingList()))
             .body("$", empty());
     }
 

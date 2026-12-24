@@ -25,6 +25,11 @@ import java.util.stream.Stream;
 import static com.kakum.lodge.tests.support.TestData.newIdempotencyKey;
 import static com.kakum.lodge.tests.support.api.ApiPaths.*;
 import static com.kakum.lodge.tests.support.api.ApiResponses.apiError;
+import static com.kakum.lodge.tests.support.api.ApiResponses.created;
+import static com.kakum.lodge.tests.support.api.ApiResponses.noContent;
+import static com.kakum.lodge.tests.support.api.ApiResponses.ok;
+import static com.kakum.lodge.tests.support.api.Schemas.frontDeskBookingList;
+import static com.kakum.lodge.tests.support.api.Schemas.guestBooking;
 import static com.kakum.lodge.tests.support.request.BookingRequestBuilder.aGuestBooking;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -67,7 +72,7 @@ class IdempotencyTest extends BaseApiTest {
                     .when()
                         .post(CABIN_BOOKINGS, cabinId)
                     .then()
-                        .statusCode(201)
+                        .spec(created(guestBooking()))
                         .header(REPLAYED_HEADER, nullValue())
                         .extract().response();
 
@@ -79,7 +84,7 @@ class IdempotencyTest extends BaseApiTest {
                     .when()
                         .post(CABIN_BOOKINGS, cabinId)
                     .then()
-                        .statusCode(201)
+                        .spec(created(guestBooking()))
                         .header(REPLAYED_HEADER, equalTo("true"))
                         .header("Location", equalTo(first.header("Location")))
                         .extract().response();
@@ -94,7 +99,7 @@ class IdempotencyTest extends BaseApiTest {
             .when()
                 .get(BOOKINGS)
             .then()
-                .statusCode(200)
+                .spec(ok(frontDeskBookingList()))
                 .body("id", contains(bookingId));
         }
 
@@ -114,7 +119,7 @@ class IdempotencyTest extends BaseApiTest {
                         .when()
                             .post(CABIN_BOOKINGS, cabinId)
                         .then()
-                            .statusCode(201)
+                            .spec(created(guestBooking()))
                             .extract().path("id"));
             }
 
@@ -126,7 +131,7 @@ class IdempotencyTest extends BaseApiTest {
             .when()
                 .get(BOOKINGS)
             .then()
-                .statusCode(200)
+                .spec(ok(frontDeskBookingList()))
                 .body("$", hasSize(1));
         }
     }
@@ -155,7 +160,7 @@ class IdempotencyTest extends BaseApiTest {
             .when()
                 .post(CABIN_BOOKINGS, cabinId)
             .then()
-                .statusCode(201)
+                .spec(created(guestBooking()))
                 .header(REPLAYED_HEADER, equalTo("true"))
                 .body("id", equalTo((int) originalId))
                 .body("guestName", equalTo(guestName))
@@ -209,7 +214,7 @@ class IdempotencyTest extends BaseApiTest {
             .when()
                 .get(BOOKINGS)
             .then()
-                .statusCode(200)
+                .spec(ok(frontDeskBookingList()))
                 .body("id", contains((int) originalId));
         }
 
@@ -257,7 +262,7 @@ class IdempotencyTest extends BaseApiTest {
             .when()
                 .delete(BOOKING, clashingId)
             .then()
-                .statusCode(204);
+                .spec(noContent());
 
             given()
                 .spec(LODGE_API)
@@ -266,7 +271,7 @@ class IdempotencyTest extends BaseApiTest {
             .when()
                 .post(CABIN_BOOKINGS, cabinId)
             .then()
-                .statusCode(201)
+                .spec(created(guestBooking()))
                 .header(REPLAYED_HEADER, nullValue())
                 .body("id", not(equalTo((int) clashingId)));
         }
@@ -290,7 +295,7 @@ class IdempotencyTest extends BaseApiTest {
             .when()
                 .post(CABIN_BOOKINGS, cabinId)
             .then()
-                .statusCode(201)
+                .spec(created(guestBooking()))
                 .header(REPLAYED_HEADER, nullValue());
         }
     }

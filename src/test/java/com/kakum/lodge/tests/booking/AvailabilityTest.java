@@ -2,7 +2,6 @@ package com.kakum.lodge.tests.booking;
 
 import com.kakum.lodge.tests.config.BaseApiTest;
 import com.kakum.lodge.tests.support.Stay;
-import com.kakum.lodge.tests.support.api.Schemas;
 import com.kakum.lodge.tests.support.tags.Smoke;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,7 +18,12 @@ import java.util.stream.Stream;
 
 import static com.kakum.lodge.tests.support.TestData.newIdempotencyKey;
 import static com.kakum.lodge.tests.support.api.ApiPaths.*;
+import static com.kakum.lodge.tests.support.api.ApiResponses.created;
 import static com.kakum.lodge.tests.support.api.ApiResponses.fieldError;
+import static com.kakum.lodge.tests.support.api.ApiResponses.noContent;
+import static com.kakum.lodge.tests.support.api.ApiResponses.ok;
+import static com.kakum.lodge.tests.support.api.Schemas.availability;
+import static com.kakum.lodge.tests.support.api.Schemas.guestBooking;
 import static com.kakum.lodge.tests.support.request.BookingRequestBuilder.aGuestBooking;
 import static com.kakum.lodge.tests.support.request.CabinRequestBuilder.aCabin;
 import static io.restassured.RestAssured.given;
@@ -61,9 +65,8 @@ class AvailabilityTest extends BaseApiTest {
             .when()
                 .get(CABIN_AVAILABILITY, cabinId)
             .then()
-                .statusCode(200)
+                .spec(ok(availability()))
                 .header("Cache-Control", containsString("no-store"))
-                .body(Schemas.availability())
                 .body("cabinId", equalTo((int) cabinId))
                 .body("from", equalTo(window.checkIn().toString()))
                 .body("to", equalTo(window.checkOut().toString()))
@@ -87,7 +90,7 @@ class AvailabilityTest extends BaseApiTest {
                     .when()
                         .get(CABIN_AVAILABILITY, cabinId)
                     .then()
-                        .statusCode(200)
+                        .spec(ok(availability()))
                         .extract().jsonPath().getMap("quote");
 
             Map<String, Object> bookedPrice =
@@ -98,7 +101,7 @@ class AvailabilityTest extends BaseApiTest {
                     .when()
                         .post(CABIN_BOOKINGS, cabinId)
                     .then()
-                        .statusCode(201)
+                        .spec(created(guestBooking()))
                         .extract().jsonPath().getMap("price");
 
             assertThat(bookedPrice, equalTo(quote));
@@ -137,8 +140,7 @@ class AvailabilityTest extends BaseApiTest {
             .when()
                 .get(CABIN_AVAILABILITY, cabinId)
             .then()
-                .statusCode(200)
-                .body(Schemas.availability())
+                .spec(ok(availability()))
                 .body("available", equalTo(false))
                 .body("bookedRanges.checkIn", contains(FIRST.checkIn().toString(), SECOND.checkIn().toString()))
                 .body("bookedRanges.checkOut", contains(FIRST.checkOut().toString(), SECOND.checkOut().toString()))
@@ -157,7 +159,7 @@ class AvailabilityTest extends BaseApiTest {
             .when()
                 .get(CABIN_AVAILABILITY, cabinId)
             .then()
-                .statusCode(200)
+                .spec(ok(availability()))
                 .body("available", equalTo(false))
                 .body("bookedRanges.checkIn", hasItem(FIRST.checkIn().toString()));
         }
@@ -174,7 +176,7 @@ class AvailabilityTest extends BaseApiTest {
             .when()
                 .get(CABIN_AVAILABILITY, cabinId)
             .then()
-                .statusCode(200)
+                .spec(ok(availability()))
                 .body("available", equalTo(true))
                 .body("bookedRanges", empty())
                 .body("quote", notNullValue());
@@ -188,7 +190,7 @@ class AvailabilityTest extends BaseApiTest {
             .when()
                 .delete(BOOKING, firstBookingId)
             .then()
-                .statusCode(204);
+                .spec(noContent());
 
             given()
                 .spec(LODGE_API)
@@ -197,7 +199,7 @@ class AvailabilityTest extends BaseApiTest {
             .when()
                 .get(CABIN_AVAILABILITY, cabinId)
             .then()
-                .statusCode(200)
+                .spec(ok(availability()))
                 .body("available", equalTo(true));
         }
 
@@ -212,7 +214,7 @@ class AvailabilityTest extends BaseApiTest {
                     .when()
                         .get(CABIN_AVAILABILITY, cabinId)
                     .then()
-                        .statusCode(200)
+                        .spec(ok(availability()))
                         .extract().asString();
 
             assertThat(body, not(containsString(GUEST_NAME)));
@@ -287,7 +289,7 @@ class AvailabilityTest extends BaseApiTest {
             .when()
                 .get(CABIN_AVAILABILITY, cabinId)
             .then()
-                .statusCode(200);
+                .spec(ok(availability()));
         }
     }
 }
